@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}*{box-sizing:border-box}</style>
+</head>
+<body>
+<title>Quiz Mêlée</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@400;600;800&display=swap">
+<style>
+/* Plateau de jeu télé : un seul univers cobalt, une colonne pensée pour un téléphone qui passe de main en main. */
+:root{
+  color-scheme:dark;
+  --bg:#1b2aa8; --bg-deep:#131d7a; --card:#f2f4ff; --ink:#0e1550;
+  --sun:#ffd21f; --good:#2fd493; --bad:#ff5d52; --soft:#b9c2ff;
+  --display:"Bricolage Grotesque","Arial Black",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--card);font:400 17px/1.45 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background-image:radial-gradient(circle at 50% -10%,#3346d8 0,transparent 60%);background-repeat:no-repeat}
+body.ok{animation:ok .45s} body.ko{animation:ko .45s}
+@keyframes ok{0%{background-color:var(--good)}100%{background-color:var(--bg)}}
+@keyframes ko{0%{background-color:var(--bad)}100%{background-color:var(--bg)}}
+.wrap{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding-block:14px 24px;gap:18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font:800 20px/1 var(--display);letter-spacing:-.02em}
+.brand span{color:var(--sun)}
+.quit{background:none;border:0;color:var(--soft);font:600 14px var(--body);padding:8px 0;cursor:pointer}
+#app{flex:1;display:flex;flex-direction:column;gap:16px;justify-content:center}
+#app.top{justify-content:flex-start}
+h1{font:800 clamp(44px,14vw,64px)/.92 var(--display);letter-spacing:-.04em;margin:0;text-wrap:balance}
+h1 em{font-style:normal;color:var(--sun)}
+h2{margin:0;font:800 30px/1.05 var(--display);letter-spacing:-.02em;text-wrap:balance}
+.big{font-size:clamp(38px,12vw,56px);overflow-wrap:anywhere}
+p{margin:0}
+.eyebrow{font:800 13px/1.2 var(--body);text-transform:uppercase;letter-spacing:.09em;color:var(--soft)}
+.lead,.rule{font-size:18px;color:var(--soft);max-width:34ch}
+.emo{font-size:64px;line-height:1.1}
+.btn{appearance:none;border:0;border-radius:16px;background:var(--sun);color:var(--ink);font:800 19px/1 var(--body);
+  padding:19px 20px;width:100%;cursor:pointer;box-shadow:0 5px 0 #b98f00;transition:transform .06s,box-shadow .06s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #b98f00}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.btn.ghost{background:transparent;color:var(--card);box-shadow:inset 0 0 0 2px var(--soft)}
+.btn.yes{background:var(--good);box-shadow:0 5px 0 #17875b}
+.btn.no{background:var(--bad);box-shadow:0 5px 0 #b02a22}
+:focus-visible{outline:3px solid var(--card);outline-offset:3px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{width:100%;border:0;border-radius:14px;background:var(--card);color:var(--ink);font:600 19px var(--body);padding:16px;min-width:0}
+.field::placeholder{color:#7d86c4}
+.row{display:flex;gap:8px;align-items:center}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.x{flex:none;width:48px;height:52px;border:0;border-radius:14px;background:var(--bg-deep);color:var(--soft);font:800 20px var(--body);cursor:pointer}
+.stack{display:flex;flex-direction:column;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:0;border-radius:999px;padding:10px 14px;font:600 15px var(--body);background:var(--card);color:var(--ink);cursor:pointer}
+.chip[aria-pressed="false"]{background:var(--bg-deep);color:var(--soft);text-decoration:line-through}
+.timer{height:10px;border-radius:9px;background:var(--bg-deep);overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:var(--sun);border-radius:9px}
+.count{font:800 15px var(--body);color:var(--soft);font-variant-numeric:tabular-nums}
+.q,.prompt{background:var(--card);color:var(--ink);border-radius:20px;padding:26px 20px;font:800 24px/1.2 var(--display);letter-spacing:-.01em;text-wrap:balance}
+.prompt.emo{font-size:54px;text-align:center;letter-spacing:.08em}
+.prompt small{display:block;font:600 15px var(--body);color:#4a55a6;margin-top:6px;letter-spacing:0}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:14px;background:var(--card);color:var(--ink);font:600 18px/1.25 var(--body);padding:15px 16px;cursor:pointer;min-width:0}
+.opt.lc{text-transform:lowercase}.opt.lc::first-letter{text-transform:uppercase}
+.opt.good{background:var(--good)} .opt.bad{background:var(--bad)}
+.opt[disabled]{cursor:default}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--sun);display:grid;place-items:center;font:800 16px var(--body)}
+.num.off{background:transparent;box-shadow:inset 0 0 0 2px #9aa3df}
+.why,.msg{color:var(--soft);font-weight:600;min-height:1.4em}
+.vs{text-align:center;font:800 16px var(--display);color:var(--sun)}
+.clues,.rev,.board{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.clues li,.rev li,.board li{background:var(--bg-deep);border-radius:14px;padding:13px 15px;font-weight:600}
+.clues li:last-child{background:var(--card);color:var(--ink)}
+.rev li.good{box-shadow:inset 5px 0 0 var(--good)} .rev li.bad{box-shadow:inset 5px 0 0 var(--bad)}
+.rev b{color:var(--sun);font-variant-numeric:tabular-nums;margin-right:6px}
+.rev small{display:block;color:var(--soft);font-weight:400}
+.board li{display:flex;align-items:center;gap:10px}
+.board .n{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:800}
+.board .g{color:var(--good);font-weight:800;font-variant-numeric:tabular-nums}
+.board .t{font:800 22px var(--display);font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
+.board li.first{background:var(--sun);color:var(--ink)} .board li.first .g{color:#0b6b46}
+.art{display:block;width:min(56vw,220px);aspect-ratio:1;object-fit:cover;border-radius:26%;box-shadow:0 9px 0 var(--bg-deep);transform:rotate(-3deg);background:var(--bg-deep)}
+.art.sm{width:104px;flex:none;transform:rotate(5deg)}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.prompt.calc{font-size:40px;text-align:center;font-variant-numeric:tabular-nums}
+.bomb{align-self:center;animation:pulse .7s infinite}
+@keyframes pulse{50%{transform:scale(1.12) rotate(-4deg)}}
+.theme{font:800 26px/1.15 var(--display);color:var(--sun);text-wrap:balance}
+body::before{content:"";position:fixed;inset:-60vmax;z-index:0;pointer-events:none;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.05) 0 10deg,transparent 10deg 20deg);animation:spin 120s linear infinite}
+.wrap{position:relative;z-index:1}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+@keyframes spin{to{transform:rotate(1turn)}}
+@keyframes rise{from{opacity:0;transform:translateY(20px) scale(.96)}}
+@keyframes shake{20%{transform:translate(-9px,4px) rotate(-1deg)}40%{transform:translate(8px,-5px) rotate(1deg)}60%{transform:translate(-6px,3px)}80%{transform:translate(5px,-2px)}}
+#app:not(.still)>*{animation:rise .4s cubic-bezier(.2,.9,.3,1.25) both}
+#app:not(.still)>*:nth-child(2){animation-delay:.06s}
+#app:not(.still)>*:nth-child(3){animation-delay:.12s}
+#app:not(.still)>*:nth-child(4){animation-delay:.18s}
+#app:not(.still)>*:nth-child(n+5){animation-delay:.24s}
+.board li,.rev li{animation:rise .45s cubic-bezier(.2,.9,.3,1.25) both}
+.board li:nth-child(2),.rev li:nth-child(2){animation-delay:.25s}
+.board li:nth-child(3),.rev li:nth-child(3){animation-delay:.4s}
+.board li:nth-child(n+4),.rev li:nth-child(n+4){animation-delay:.55s}
+.timer i.low{background:var(--bad)}
+body.shake .wrap{animation:shake .5s}
+h1 em{display:inline-block;animation:wob 3s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(-3deg) scale(1.04)}}
+@media (prefers-reduced-motion:reduce){*,body::before{animation:none!important}}
+</style>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header><div class="brand">Quiz <span>Mêlée</span></div><button class="quit" id="quit" hidden>Quitter</button></header>
+  <main id="app"></main>
+</div>
+
+<script>
+/* ---------- Données ---------- */
+const VF=[["Le mont Blanc est le plus haut sommet des Alpes.",1],["L'Australie est plus grande que l'Europe.",0],["Une araignée a huit pattes.",1],["Le Portugal a une frontière avec la France.",0],["Le cœur humain a quatre cavités.",1],["La Grande Muraille de Chine se voit à l'œil nu depuis la Lune.",0],["Victor Hugo a écrit Les Misérables.",1],["Le Canada est le plus grand pays du monde.",0],["L'eau bout à 100 °C au niveau de la mer.",1],["Les chauves-souris sont aveugles.",0],["Le Nil coule en Égypte.",1],["La somme des angles d'un triangle fait 180°.",1],["Napoléon est mort à Sainte-Hélène.",1],["La capitale de l'Australie est Sydney.",0],["Le requin est un mammifère.",0],["La Joconde est exposée au Louvre.",1],["Le Soleil est une étoile.",1],["Botaniquement, la tomate est un fruit.",1],["Au Brésil, on parle espagnol.",0],["Un octogone a six côtés.",0],["Mozart est né à Salzbourg.",1],["La tour de Pise est en Espagne.",0],["Le guépard est l'animal terrestre le plus rapide.",1],["La Seine traverse Lyon.",0],["Un marathon fait un peu plus de 42 km.",1],["Le premier homme sur la Lune était Buzz Aldrin.",0],["Le kiwi est aussi un oiseau.",1],["Le symbole chimique de l'or est Au.",1],["Le Japon est formé d'une seule île.",0],["Les Beatles viennent de Liverpool.",1],["Le Sahara est le plus grand désert chaud du monde.",1],["La Révolution française a commencé en 1789.",1],["Le dauphin respire avec des branchies.",0],["Au rugby à XV, on joue à 15 contre 15.",1],["Berlin est la capitale de l'Autriche.",0],["Une année bissextile compte 366 jours.",1],["Picasso était espagnol.",1],["Vénus est la planète la plus proche du Soleil.",0],["Un adulte a 206 os.",1],["Le Mexique est en Amérique du Sud.",0],["Le français est une langue officielle du Canada.",1],["Le diamant est fait de carbone.",1],["La Corse est plus grande que la Sicile.",0],["Avatar a été réalisé par Steven Spielberg.",0],["Le Vatican est le plus petit pays du monde.",1],["Un siècle dure 1 000 ans.",0],["La ville de Marseille compte plus d'habitants que celle de Lyon.",1],["Roland-Garros se joue sur gazon.",0],["L'Everest se trouve dans l'Himalaya.",1],["La lettre la plus utilisée en français est le E.",1],["Le Kenya est en Asie.",0],["Shakespeare a écrit Roméo et Juliette.",1],["La lumière du Soleil met environ 8 minutes à atteindre la Terre.",1],["Le Danemark utilise l'euro.",0],["La baleine bleue est le plus gros animal du monde.",1],["Tintin a été créé par Hergé.",1],["Le tennis de table est un sport olympique.",1],["Un hexagone a huit côtés.",0],["L'Amazone traverse l'Afrique.",0],["Le Louvre était un palais royal.",1]];
+
+const ratio=(a,b)=>Math.max(a,b)/Math.min(a,b)>=1.15;
+const PM=[
+ {t:"Population",hi:"Plus peuplé",lo:"Moins peuplé",far:ratio,fmt:v=>v.toLocaleString("fr-FR")+" millions d'habitants",
+  items:[["Chine",1410],["Inde",1430],["États-Unis",335],["Indonésie",277],["Brésil",216],["Nigeria",224],["Japon",124],["Allemagne",84],["France",68],["Italie",59],["Espagne",48],["Canada",40],["Australie",26],["Belgique",11.8],["Suisse",8.8],["Maroc",37],["Égypte",112],["Mexique",128],["Russie",144],["Turquie",85]]},
+ {t:"Hauteur",hi:"Plus haut",lo:"Moins haut",far:ratio,fmt:v=>v.toLocaleString("fr-FR")+" m",
+  items:[["Tour Eiffel",330],["Burj Khalifa",828],["Empire State Building",443],["Statue de la Liberté (avec son socle)",93],["Big Ben",96],["Tour de Pise",56],["Arc de Triomphe",50],["Pyramide de Khéops",139],["Tour Montparnasse",210],["Christ Rédempteur de Rio (avec son socle)",38],["Mont Blanc",4806],["Everest",8849],["Kilimandjaro",5895],["Viaduc de Millau",343],["Taipei 101",508]]},
+ {t:"Année de sortie au cinéma",hi:"Sorti après",lo:"Sorti avant",far:(a,b)=>Math.abs(a-b)>=2,fmt:v=>"sorti en "+v,
+  items:[["Titanic",1997],["Le Roi Lion",1994],["Intouchables",2011],["Avatar",2009],["Jurassic Park",1993],["Les Bronzés",1978],["La Grande Vadrouille",1966],["Le premier Star Wars",1977],["Le Fabuleux Destin d'Amélie Poulain",2001],["Matrix",1999],["Bienvenue chez les Ch'tis",2008],["Le Parrain",1972],["E.T. l'extra-terrestre",1982],["Retour vers le futur",1985],["Gladiator",2000],["Inception",2010],["La Reine des neiges",2013],["Astérix et Obélix : Mission Cléopâtre",2002],["OSS 117 : Le Caire, nid d'espions",2006]]}];
+
+const CHIFFRES=[["Combien de marches mènent au sommet de la tour Eiffel ?",1665,"marches"],["Combien d'os compte le corps d'un adulte ?",206,"os"],["Quelle est la longueur de la Loire, en kilomètres ?",1006,"km"],["Combien de pays sont membres de l'ONU ?",193,"pays"],["Combien de kilomètres séparent Paris de New York à vol d'oiseau ?",5837,"km"],["Combien de touches a un piano classique ?",88,"touches"],["Combien la France compte-t-elle de départements ?",101,"départements"],["Quelle distance moyenne sépare la Terre de la Lune, en kilomètres ?",384400,"km"],["Combien de minutes dure le film Titanic ?",194,"minutes"],["Quelle est la vitesse du son dans l'air, en mètres par seconde ?",343,"m/s"],["Quelle est la longueur totale de la Grande Muraille de Chine, en kilomètres ?",21196,"km"],["Combien d'épisodes compte la série Friends ?",236,"épisodes"],["En quelle année a eu lieu le premier Tour de France ?",1903,""],["Quelle est la circonférence de la Terre à l'équateur, en kilomètres ?",40075,"km"],["Quelle est la longueur du Nil, en kilomètres ?",6650,"km"],["Combien d'éléments compte le tableau périodique ?",118,"éléments"],["Combien de langues officielles compte l'Union européenne ?",24,"langues"],["Quelle est la profondeur de la fosse des Mariannes, en mètres ?",10935,"m"]];
+
+const FRISE=[["Prise de la Bastille",1789],["Sacre de Napoléon",1804],["Inauguration de la tour Eiffel",1889],["Naufrage du Titanic",1912],["Début de la Première Guerre mondiale",1914],["Droit de vote des femmes en France",1944],["Premier pas sur la Lune",1969],["Chute du mur de Berlin",1989],["Arrivée des pièces et billets en euros",2002],["Première Coupe du monde de foot gagnée par la France",1998],["Christophe Colomb atteint l'Amérique",1492],["Charlemagne sacré empereur",800],["Bataille de Marignan",1515],["Mort de Louis XIV",1715],["Sortie du premier iPhone",2007],["Création de Facebook",2004],["Première projection des frères Lumière",1895],["Abolition de la peine de mort en France",1981],["Mai 68",1968],["Fin de la Seconde Guerre mondiale",1945],["Lancement de Spoutnik",1957],["Ouverture du tunnel sous la Manche",1994],["Bataille de Waterloo",1815],["Jeanne d'Arc délivre Orléans",1429],["Indépendance des États-Unis",1776],["Catastrophe de Tchernobyl",1986],["Attentats du 11 septembre",2001],["Jeux olympiques de Paris",2024]];
+
+const INDICES=[
+ {n:"Napoléon",a:["napoleon","bonaparte","napoleon bonaparte","napoleon 1er"],c:["Je suis né sur une île en 1769.","J'ai étudié à l'école militaire de Brienne.","On me doit le Code civil.","J'ai perdu à Waterloo.","J'ai été sacré empereur des Français en 1804."]},
+ {n:"la tour Eiffel",a:["tour eiffel","eiffel"],c:["On m'a construite pour une exposition universelle.","Je devais être démontée au bout de 20 ans.","On me repeint environ tous les 7 ans.","Je mesure 330 mètres.","Je suis le symbole de Paris."]},
+ {n:"Zinédine Zidane",a:["zidane","zizou","zinedine zidane"],c:["Je suis né à Marseille en 1972.","J'ai joué à Cannes puis à Bordeaux.","J'ai reçu le Ballon d'or en 1998.","J'ai entraîné le Real Madrid.","J'ai marqué deux buts de la tête en finale de la Coupe du monde 1998."]},
+ {n:"le Japon",a:["japon"],c:["Mon drapeau n'a que deux couleurs.","Je suis un archipel de milliers d'îles.","Mon point culminant est un volcan.","Ma monnaie est le yen.","Ma capitale est Tokyo."]},
+ {n:"Le Petit Prince",a:["petit prince"],c:["Je suis un livre publié en 1943.","Mon auteur était aviateur.","On y croise un renard et une rose.","Mon héros vient de l'astéroïde B 612.","« S'il vous plaît… dessine-moi un mouton. »"]},
+ {n:"Marie Curie",a:["curie","marie curie"],c:["Je suis née à Varsovie en 1867.","J'ai été la première femme professeure à la Sorbonne.","J'ai découvert le polonium.","Je repose au Panthéon.","J'ai reçu deux prix Nobel, en physique et en chimie."]},
+ {n:"le Brésil",a:["bresil"],c:["Mon nom vient d'un bois qui servait à teindre.","Ma capitale n'est pas ma plus grande ville.","On parle portugais chez moi.","J'ai gagné cinq Coupes du monde de football.","Mon carnaval de Rio est célèbre dans le monde entier."]},
+ {n:"La Joconde",a:["joconde","mona lisa"],c:["Je suis peinte sur un panneau de peuplier.","On m'a volée en 1911.","Je mesure 77 cm sur 53.","Léonard de Vinci est mon auteur.","Je souris au Louvre."]},
+ {n:"le Titanic",a:["titanic"],c:["Je suis parti de Southampton.","On me disait insubmersible.","J'ai coulé en avril 1912.","Un iceberg m'a été fatal.","James Cameron m'a consacré un film."]},
+ {n:"Kylian Mbappé",a:["mbappe","kylian mbappe"],c:["Je suis né à Paris en 1998.","J'ai débuté chez les pros à Monaco.","J'ai marqué en finale de Coupe du monde à 19 ans.","J'ai signé au Real Madrid en 2024.","J'ai grandi à Bondy et je suis capitaine des Bleus."]},
+ {n:"le Mont-Saint-Michel",a:["mont saint michel","mont st michel","saint michel"],c:["Je suis posé sur un îlot rocheux.","Une abbaye me couronne.","Les marées autour de moi sont parmi les plus fortes d'Europe.","Bretons et Normands se disputent ma place.","Je suis en Normandie et on y mange l'omelette de la mère Poulard."]},
+ {n:"la Lune",a:["lune"],c:["Je m'éloigne de la Terre de près de 4 cm par an.","Je montre toujours la même face.","Je provoque les marées.","Douze hommes ont marché sur moi.","Neil Armstrong a été le premier à me fouler."]},
+ {n:"Astérix",a:["asterix"],c:["Je suis né en 1959 dans le magazine Pilote.","Mes créateurs s'appellent Goscinny et Uderzo.","Je vis dans un village d'Armorique.","Je bois une potion magique.","Mon meilleur ami est tombé dans la marmite quand il était petit."]},
+ {n:"le chocolat",a:["chocolat","cacao"],c:["Je viens d'une fève.","Les Aztèques me buvaient amer et épicé.","La Côte d'Ivoire fournit le plus gros de ma matière première.","J'existe en noir, au lait et en blanc.","On m'offre en œufs à Pâques."]}];
+
+const INTRUS=[[["Pluton","Mercure","Vénus","Mars"],"Pluton est une planète naine depuis 2006."],[["Genève","Lyon","Marseille","Lille"],"Genève est en Suisse."],[["Trompette","Guitare","Violon","Harpe"],"La trompette n'a pas de cordes."],[["Requin","Dauphin","Baleine","Orque"],"Le requin est un poisson, les autres sont des mammifères."],[["Picasso","Monet","Renoir","Degas"],"Picasso n'est pas un impressionniste."],[["Carotte","Tomate","Avocat","Concombre"],"La carotte est une racine, les autres sont des fruits pour les botanistes."],[["Suède","Espagne","Italie","Portugal"],"La Suède n'utilise pas l'euro."],[["Golf","Tennis","Badminton","Squash"],"Le golf se joue sans raquette."],[["Molière","Zola","Hugo","Balzac"],"Molière est du XVIIe siècle, les autres du XIXe."],[["Bronze","Or","Argent","Cuivre"],"Le bronze est un alliage, pas un élément chimique."],[["Danube","Seine","Loire","Garonne"],"Le Danube ne coule pas en France."],[["HTML","Python","Java","C++"],"HTML est un langage de balisage, pas de programmation."],[["Araignée","Fourmi","Abeille","Papillon"],"L'araignée a huit pattes, ce n'est pas un insecte."],[["AC/DC","Les Beatles","Queen","Les Rolling Stones"],"AC/DC est australien, les autres sont britanniques."],[["Sonic","Mario","Luigi","Peach"],"Sonic vient de chez Sega, pas de Nintendo."],[["Roquefort","Camembert","Brie","Comté"],"Le roquefort est au lait de brebis, les autres au lait de vache."],[["Amazonie","Sahara","Gobi","Kalahari"],"L'Amazonie est une forêt, les autres sont des déserts."],[["Thor","Zeus","Poséidon","Hadès"],"Thor est un dieu nordique, les autres sont grecs."],[["Litre","Kilo","Méga","Giga"],"Le litre est une unité, les autres sont des préfixes."],[["Sydney","Tokyo","Pékin","Séoul"],"Sydney n'est pas une capitale."],[["Loup","Chat","Lion","Tigre"],"Le loup est un canidé, les autres sont des félins."],[["Brésil","Canada","Australie","Inde"],"Le Brésil n'a jamais été une colonie britannique."]];
+
+const EMOJI=[["🦁👑","Le Roi Lion","Madagascar","Le Livre de la jungle","Tarzan"],["🚢🧊💔","Titanic","Pirates des Caraïbes","Le Monde de Nemo","Seul au monde"],["🧙⚡👓","Harry Potter","Le Seigneur des anneaux","Merlin l'enchanteur","Percy Jackson"],["🦖🏝️","Jurassic Park","King Kong","Godzilla","L'Âge de glace"],["🐀🍲🗼","Ratatouille","Stuart Little","Le Grand Restaurant","Bernard et Bianca"],["👻🚫","SOS Fantômes","Casper","Beetlejuice","Scooby-Doo"],["🕷️🏙️","Spider-Man","Ant-Man","Batman","Arac Attack"],["❄️👸⛄","La Reine des neiges","L'Âge de glace","Cendrillon","Raiponce"],["🐠🔍","Le Monde de Nemo","Gang de requins","La Petite Sirène","Le Grand Bleu"],["🚗⚡⏰","Retour vers le futur","Cars","Taxi","Fast and Furious"],["💍🌋🧝","Le Seigneur des anneaux","Le Monde de Narnia","Eragon","Willow"],["🦈🏖️","Les Dents de la mer","Alerte à Malibu","Le Grand Bleu","Piranha"],["👽🚲🌕","E.T. l'extra-terrestre","Alien","Rencontres du troisième type","Men in Black"],["🤖❤️🌱","WALL-E","Robots","Terminator","Les Nouveaux Héros"],["♿🏎️😂","Intouchables","Taxi","Bienvenue chez les Ch'tis","Le Dîner de cons"],["🎈🏠👴","Là-haut","Le Château ambulant","Vice-versa","Maman, j'ai raté l'avion"],["🥊🪜🇺🇸","Rocky","Million Dollar Baby","Raging Bull","Karaté Kid"],["🏹👧🔥","Hunger Games","Rebelle","Robin des Bois","Divergente"],["🦇🌃🦸","Batman","Dracula","Twilight","Hôtel Transylvanie"],["🚀🥔🔴","Seul sur Mars","Interstellar","Gravity","Apollo 13"],["🐼🥋","Kung Fu Panda","Mulan","Karaté Kid","Zootopie"]];
+
+const MENTEUR=[["Quel animal est l'emblème national de l'Écosse ?","La licorne","licorne"],["De quelle couleur est la « boîte noire » d'un avion ?","Orange","orange"],["De quel pays vient l'ancêtre du croissant ?","L'Autriche","autriche"],["Quel animal a des empreintes digitales presque identiques aux nôtres ?","Le koala","koala"],["Quel aliment peut se conserver des milliers d'années sans se périmer ?","Le miel","miel"],["De quel pays vient le chapeau panama ?","L'Équateur","equateur"],["Combien de cœurs possède une pieuvre ?","Trois","trois","3"],["Quel pays couvre le plus de fuseaux horaires, territoires d'outre-mer compris ?","La France","france"],["Quel oiseau est capable de voler en arrière ?","Le colibri","colibri"],["Sur quelle planète une journée dure-t-elle plus longtemps qu'une année ?","Vénus","venus"],["Dans quelle ville se trouve la statue de la Petite Sirène ?","Copenhague","copenhague"],["Quel est le sport national du Japon ?","Le sumo","sumo"]];
+
+const BOMBE=["Un pays d'Afrique","Un prénom qui commence par M","Une marque de voiture","Un fromage","Un film avec un animal","Une capitale européenne","Un sport olympique","Un personnage de dessin animé","Un fruit ou un légume vert","Une chose qu'on trouve dans une salle de bain","Un joueur ou une joueuse de foot","Un métier","Une ville française","Un chanteur ou une chanteuse français","Un mot qui finit par -tion","Une série télé","Un pays d'Asie","Un instrument de musique","Une marque de vêtements","Un animal qui vit dans l'eau"];
+
+/* ---------- Outils ---------- */
+const app=document.getElementById("app"),quitBtn=document.getElementById("quit");
+const COLORS=["#ffd21f","#ff8a7a","#2fd493","#ff9be0","#ffa53c","#7fd8ff","#cdb4ff","#ffffff"];
+const S={players:[],on:{},scores:[],rounds:[],ri:0};
+let H={},TM=[];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const zeros=()=>S.players.map(()=>0);
+const col=p=>COLORS[p%COLORS.length];
+const pname=p=>`<span style="color:${col(p)}">${esc(S.players[p])}</span>`;
+const val=id=>(document.getElementById(id)||{}).value||"";
+const DK={};
+function deck(k,arr){if(!DK[k]||!DK[k].length)DK[k]=shuffle(arr.slice());return DK[k].pop()}
+function stop(){TM.forEach(clearInterval);TM=[]}
+const cv=document.getElementById("fx"),cx=cv.getContext("2d");let parts=[],raf=0;
+function confetti(n){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;cv.width=innerWidth;cv.height=innerHeight;for(let i=0;i<n;i++)parts.push({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,s:6+Math.random()*7,r:Math.random()*6,c:COLORS[i%COLORS.length]});if(!raf)raf=requestAnimationFrame(tickC)}
+function tickC(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(p=>p.y<cv.height+20);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=.15;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/3,p.s,p.s*.66);cx.restore()});raf=parts.length?requestAnimationFrame(tickC):0}
+function shake(){document.body.classList.remove("shake");void document.body.offsetWidth;document.body.classList.add("shake")}
+function show(html,h,keep){if(!keep)stop();H=h||{};app.classList.toggle("still",!!keep);app.innerHTML=html;window.scrollTo(0,0);const f=app.querySelector("input.auto");if(f)f.focus()}
+app.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&!b.disabled&&H[b.dataset.a])H[b.dataset.a](b)});
+app.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"&&H.enter){e.preventDefault();H.enter()}});
+let AC;
+function beep(f,d){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function fx(good){document.body.classList.remove("ok","ko");void document.body.offsetWidth;document.body.classList.add(good?"ok":"ko");beep(good?880:160,good?.12:.25)}
+function countdown(secs,onEnd){const t0=Date.now();TM.push(setInterval(()=>{const left=1-(Date.now()-t0)/(secs*1000),bar=document.getElementById("bar");if(bar){bar.style.width=Math.max(0,left*100)+"%";bar.classList.toggle("low",left<.3)}if(left<=0){stop();onEnd()}},100))}
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim().replace(/^(le|la|les|l|un|une|du|des) /,"");
+function lev(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]!==b[j-1])):j}return d[a.length][b.length]}
+function match(guess,aliases){const g=norm(guess);if(!g)return false;return aliases.some(x=>{const a=norm(x);return g===a||lev(g,a)<=(a.length>=8?2:a.length>=5?1:0)||(" "+g+" ").includes(" "+a+" ")})}
+function ranked(raw){const s=[...new Set(raw)].sort((a,b)=>b-a),sc=[5,3,2];return raw.map(v=>v<=0?0:(sc[s.indexOf(v)]||1))}
+function order(){const n=S.players.length;return S.players.map((_,i)=>(i+S.ri)%n)}
+function pass(p,cb,sub){show(`<p class="eyebrow">Passe le téléphone à</p><h2 class="big">${pname(p)}</h2><p class="lead">${sub||"Les autres ne regardent pas."}</p><button class="btn" data-a="go">C'est moi</button>`,{go:cb})}
+function turns(fn,done,sub){const o=order();let i=0;const next=()=>{if(i>=o.length)return done();const p=o[i++];pass(p,()=>fn(p,next),sub)};next()}
+function recap(title,next,sub){show(`<p class="eyebrow">Tour terminé</p><h2 class="big">${title}</h2><p class="lead">${sub||""}</p><button class="btn" data-a="n">Suivant</button>`,{n:next})}
+
+/* ---------- Mini-jeux ---------- */
+function gChrono(done){const raw=zeros();turns((p,next)=>{let t=30,ok=0,cur;
+  const draw=()=>{cur=deck("vf",VF);show(`<div class="timer"><i id="bar" style="width:${t/30*100}%"></i></div><p class="count"><span id="t">${Math.ceil(t)}</span> s · ${ok} bonne${ok>1?"s":""}</p><p class="q">${cur[0]}</p><div class="duo"><button class="btn yes" data-a="v">Vrai</button><button class="btn no" data-a="f">Faux</button></div>`,{v:()=>ans(1),f:()=>ans(0)},true)};
+  const ans=a=>{if(a===cur[1]){ok++;fx(true)}else{t-=3;fx(false)}if(t>0)draw()};
+  draw();
+  TM.push(setInterval(()=>{t-=.1;const bar=document.getElementById("bar"),tt=document.getElementById("t");if(bar){bar.style.width=Math.max(0,t/30*100)+"%";bar.classList.toggle("low",t<8)}if(tt)tt.textContent=Math.max(0,Math.ceil(t));if(t<=0){stop();raw[p]=ok;recap(ok+" bonne"+(ok>1?"s":"")+" réponse"+(ok>1?"s":""),next)}},100));
+ },()=>done({raw}))}
+
+function gPM(done){const raw=zeros();turns((p,next)=>{const set=deck("pm",PM),pool=shuffle(set.items.slice());let a=pool.pop(),streak=0;
+  const end=()=>{raw[p]=streak;recap(streak+" d'affilée",next)};
+  const step=()=>{const bi=pool.findIndex(x=>set.far(a[1],x[1]));if(bi<0||streak>=8)return end();const b=pool.splice(bi,1)[0];
+    const draw=res=>show(`<p class="eyebrow">${set.t} · série de ${streak}</p><div class="prompt">${a[0]}<small>${set.fmt(a[1])}</small></div><p class="vs">contre</p><div class="prompt">${b[0]}<small>${res===undefined?"?":set.fmt(b[1])}</small></div>${res===undefined?`<div class="duo"><button class="btn" data-a="hi">${set.hi}</button><button class="btn" data-a="lo">${set.lo}</button></div>`:`<p class="why">${res?"Bien vu.":"Raté, ton tour s'arrête là."}</p><button class="btn" data-a="n">${res?"Continuer":"Suivant"}</button>`}`,
+      {hi:()=>ans(b[1]>a[1]),lo:()=>ans(b[1]<a[1]),n:()=>{if(res){a=b;step()}else end()}});
+    const ans=okk=>{if(okk)streak++;fx(okk);draw(okk)};
+    draw()};
+  step()},()=>done({raw}))}
+
+function gChiffre(done){const pts=zeros();let k=0;
+ const one=()=>{if(k>=2)return done({pts});k++;const q=deck("ch",CHIFFRES),ans=[];
+  turns((p,next)=>{const go=()=>{const v=parseFloat(val("num").replace(",","."));if(isNaN(v))return;ans[p]=v;next()};
+    show(`<p class="eyebrow">Question ${k}/2 · réponse secrète</p><p class="q">${q[0]}</p><input id="num" class="field auto" type="text" inputmode="decimal" autocomplete="off" placeholder="Ton chiffre"><button class="btn" data-a="go">Valider</button>`,{go,enter:go})},
+  ()=>{const diffs=ans.map(v=>Math.abs(v-q[1])),u=[...new Set(diffs)].sort((a,b)=>a-b),gain=zeros();
+    diffs.forEach((d,p)=>{if(d===u[0])gain[p]=3+(d===0?2:0);else if(d===u[1]&&S.players.length>2)gain[p]=1;pts[p]+=gain[p]});
+    const rows=S.players.map((_,p)=>p).sort((x,y)=>diffs[x]-diffs[y]).map(p=>`<li class="${gain[p]>=3?"good":""}"><b>${ans[p].toLocaleString("fr-FR")}</b> ${pname(p)}${gain[p]?` · +${gain[p]}`:""}</li>`).join("");
+    fx(true);show(`<p class="eyebrow">La bonne réponse</p><h2 class="big">${q[1].toLocaleString("fr-FR")} <span style="font-size:.45em">${q[2]}</span></h2><ol class="rev">${rows}</ol><button class="btn" data-a="n">Continuer</button>`,{n:one})},
+  "Tout le monde répond à la même question, chacun son tour.")};
+ one()}
+
+function pickEvents(){const out=[];for(const e of shuffle(FRISE.slice())){if(out.every(o=>Math.abs(o[1]-e[1])>=3))out.push(e);if(out.length===4)break}return out}
+function gFrise(done){const raw=zeros();turns((p,next)=>{let k=0;
+  const set=()=>{if(k>=2)return recap(raw[p]+" sur 8",next,"événements à la bonne place");k++;const ev=pickEvents(),sel=[];
+   const draw=()=>show(`<p class="eyebrow">Frise ${k}/2 · touche du plus ancien au plus récent</p><div class="opts">${ev.map((e,i)=>`<button class="opt" data-a="t" data-k="${i}">${sel.includes(i)?`<b class="num">${sel.indexOf(i)+1}</b>`:`<b class="num off"></b>`}<span>${e[0]}</span></button>`).join("")}</div><button class="btn" data-a="v" ${sel.length<4?"disabled":""}>Valider</button>`,
+    {t:b=>{const i=+b.dataset.k,j=sel.indexOf(i);if(j>=0)sel.splice(j,1);else sel.push(i);draw()},
+     v:()=>{const sorted=ev.slice().sort((a,b)=>a[1]-b[1]);let ok=0;const rows=sorted.map((e,r)=>{const g=ev[sel[r]]===e;if(g)ok++;return `<li class="${g?"good":"bad"}"><b>${e[1]}</b> ${e[0]}</li>`}).join("");raw[p]+=ok;fx(ok===4);
+      show(`<p class="eyebrow">Le bon ordre</p><ol class="rev">${rows}</ol><p class="why">${ok} sur 4 à la bonne place</p><button class="btn" data-a="n">Continuer</button>`,{n:set})}});
+   draw()};
+  set()},()=>done({raw}))}
+
+function gIndices(done){const raw=zeros();turns((p,next)=>{const it=deck("in",INDICES);let i=0,msg="";
+  const adv=()=>{i++;if(i>4)recap("C'était "+it.n,next,"Aucun point cette fois.");else draw()};
+  const guess=()=>{const v=val("guess");if(!v.trim())return;if(match(v,it.a)){raw[p]=5-i;fx(true);recap("Trouvé : "+it.n,next,(5-i)+" point"+(5-i>1?"s":"")+" de manche")}else{fx(false);msg="« "+esc(v.trim())+" » : raté.";adv()}};
+  const draw=()=>show(`<p class="eyebrow">Qui suis-je ? · ${5-i} point${5-i>1?"s":""} en jeu</p><ol class="clues">${it.c.slice(0,i+1).map(c=>`<li>${c}</li>`).join("")}</ol><p class="msg">${msg}</p><input id="guess" class="field auto" autocomplete="off" placeholder="Ta réponse"><button class="btn" data-a="g">Proposer</button><button class="btn ghost" data-a="s">${i<4?"Indice suivant":"Je donne ma langue au chat"}</button>`,{g:guess,enter:guess,s:()=>{msg="";adv()}});
+  draw()},()=>done({raw}))}
+
+function mcq(qs,secs,setRaw,next,sub){let i=0,ok=0;
+ const one=()=>{if(i>=qs.length){setRaw(ok);return recap(ok+" sur "+qs.length,next,sub?sub(ok):"")}const q=qs[i++],opts=shuffle(q.opts.map((t,k)=>({t,c:k===0})));
+  const draw=picked=>{const fin=picked!==undefined;show(`<p class="eyebrow">${q.label} · ${i}/${qs.length}</p>${fin?"":`<div class="timer"><i id="bar"></i></div>`}${q.prompt?`<div class="prompt ${q.cls||"emo"}">${q.prompt}</div>`:""}<div class="opts">${opts.map((o,k)=>`<button class="opt ${fin?(o.c?"good":k===picked?"bad":""):""}" data-a="o" data-k="${k}" ${fin?"disabled":""}>${o.t}</button>`).join("")}</div>${fin?`<p class="why">${picked<0?"Trop tard. ":""}${q.why||""}</p><button class="btn" data-a="n">Continuer</button>`:""}`,{o:b=>ans(+b.dataset.k),n:one})};
+  const ans=k=>{stop();const good=k>=0&&opts[k].c;if(good)ok++;fx(good);draw(k)};
+  draw();countdown(secs,()=>ans(-1))};
+ one()}
+function gIntrus(done){const raw=zeros();turns((p,next)=>{const qs=[1,2,3,4].map(()=>{const q=deck("it",INTRUS);return{label:"Trouve l'intrus",opts:q[0],why:q[1]}});mcq(qs,12,v=>raw[p]=v,next)},()=>done({raw}))}
+function gEmoji(done){const raw=zeros();turns((p,next)=>{const qs=[1,2,3,4].map(()=>{const q=deck("em",EMOJI);return{label:"Quel film ?",prompt:q[0],opts:q.slice(1)}});mcq(qs,12,v=>raw[p]=v,next)},()=>done({raw}))}
+
+function mathQ(){const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),k=r(0,2);let t,v;
+ if(k===0){const a=r(2,20),b=r(2,20);t=a+" + "+b;v=a+b}
+ else if(k===1){const a=r(8,25),b=r(2,a-1);t=a+" − "+b;v=a-b}
+ else{const a=r(2,10),b=r(2,10);t=a+" × "+b;v=a*b}
+ const s=new Set([v]),off=[1,2,3,10];
+ while(s.size<4){const x=v+off[r(0,3)]*(Math.random()<.5?-1:1);if(x>0)s.add(x)}
+ return{t,v,opts:shuffle([...s])}}
+function gMaths(done){const raw=zeros();turns((p,next)=>{let t=30,ok=0,cur;
+  const draw=()=>{cur=mathQ();show(`<div class="timer"><i id="bar" style="width:${t/30*100}%"></i></div><p class="count"><span id="t">${Math.ceil(t)}</span> s · ${ok} juste${ok>1?"s":""}</p><div class="prompt calc">${cur.t}</div><div class="duo">${cur.opts.map(o=>`<button class="btn" data-a="o" data-k="${o}">${o}</button>`).join("")}</div>`,{o:b=>{if(+b.dataset.k===cur.v){ok++;fx(true)}else{t-=3;fx(false)}if(t>0)draw()}},true)};
+  draw();
+  TM.push(setInterval(()=>{t-=.1;const bar=document.getElementById("bar"),tt=document.getElementById("t");if(bar){bar.style.width=Math.max(0,t/30*100)+"%";bar.classList.toggle("low",t<8)}if(tt)tt.textContent=Math.max(0,Math.ceil(t));if(t<=0){stop();raw[p]=ok;recap(ok+" calcul"+(ok>1?"s":"")+" juste"+(ok>1?"s":""),next)}},100));
+ },()=>done({raw}),"Calculatrice interdite.")}
+
+function gMenteur(done){const pts=zeros(),nQ=S.players.length<=4?2:1;let k=0;
+ const one=()=>{if(k>=nQ)return done({pts});k++;const q=deck("me",MENTEUR),truth=q.slice(1),lies=[];
+  turns((p,next)=>{let msg="";
+    const go=()=>{const v=val("lie").trim();if(!v)return;if(match(v,truth)){msg="Ça, c'est la vraie réponse. Invente un mensonge.";return draw()}lies[p]=v;next()};
+    const draw=()=>show(`<p class="eyebrow">Question ${k}/${nQ} · écris un mensonge crédible</p><p class="q">${q[0]}</p><p class="msg">${msg}</p><input id="lie" class="field auto" autocomplete="off" maxlength="40" placeholder="Ta fausse réponse"><button class="btn" data-a="go">Valider</button>`,{go,enter:go});
+    draw()},
+  ()=>{const opts=[{t:q[1],truth:true,by:[]}];lies.forEach((l,p)=>{const o=opts.find(x=>!x.truth&&norm(x.t)===norm(l));if(o)o.by.push(p);else opts.push({t:l,by:[p]})});shuffle(opts);opts.forEach(o=>o.votes=[]);
+    turns((p,next)=>{show(`<p class="eyebrow">Laquelle est la vraie ?</p><p class="q">${q[0]}</p><div class="opts">${opts.map((o,i)=>o.by.includes(p)?"":`<button class="opt lc" data-a="o" data-k="${i}">${esc(o.t)}</button>`).join("")}</div>`,{o:b=>{opts[+b.dataset.k].votes.push(p);next()}})},
+    ()=>{opts.forEach(o=>{if(o.truth)o.votes.forEach(v=>pts[v]+=3);else o.by.forEach(a=>pts[a]+=2*o.votes.length)});
+      const rows=opts.slice().sort((a,b)=>(b.truth?1:0)-(a.truth?1:0)).map(o=>`<li class="${o.truth?"good":"bad"}">${esc(o.t)}<small>${o.truth?"La vraie réponse":"Mensonge de "+o.by.map(pname).join(" et ")}${o.votes.length?" · choisi par "+o.votes.map(pname).join(", "):" · personne n'y a cru"}</small></li>`).join("");
+      fx(true);show(`<p class="eyebrow">Révélation</p><ol class="rev">${rows}</ol><p class="why">Vraie réponse trouvée : +3. Chaque joueur piégé : +2.</p><button class="btn" data-a="n">Continuer</button>`,{n:one})},
+    "À toi de voter, sans montrer l'écran.")},
+  "Écris ton mensonge sans montrer l'écran.")};
+ one()}
+
+function gBombe(done){const pts=zeros(),n=S.players.length;let h=S.ri%n,b=0;
+ const bomb=()=>{if(b>=3)return done({pts});b++;const th=deck("bo",BOMBE);
+  show(`<p class="eyebrow">Bombe ${b}/3</p><p class="theme">${th}</p><p class="lead">La bombe démarre chez ${pname(h)}. Une réponse à voix haute, puis on passe.</p><button class="btn" data-a="go">Allumer la mèche</button>`,{go:()=>{
+   const draw=()=>show(`<p class="eyebrow">Bombe ${b}/3</p><img class="art bomb" src="img/bombe.jpg" alt=""><p class="theme">${th}</p><h2 class="big">${pname(h)}</h2><button class="btn" data-a="p">C'est dit, au suivant</button>`,{p:()=>{h=(h+1)%n;beep(520,.05);draw()}},true);
+   draw();
+   TM.push(setInterval(()=>beep(950,.03),650));
+   TM.push(setTimeout(()=>{stop();fx(false);shake();beep(70,.7);S.players.forEach((_,i)=>{if(i!==h)pts[i]+=2});
+     show(`<div class="emo">💥</div><p class="eyebrow">Ça explose sur</p><h2 class="big">${pname(h)}</h2><p class="lead">Tous les autres prennent 2 points.</p><button class="btn" data-a="n">${b<3?"Bombe suivante":"Fin de la manche"}</button>`,{n:bomb})},14000+Math.random()*21000))}})};
+ bomb()}
+
+const GAMES=[
+ {id:"chrono",n:"Vrai ou faux éclair",e:"⚡",r:"30 secondes chacun. Chaque erreur te coûte 3 secondes.",f:gChrono},
+ {id:"pm",n:"Plus ou moins",e:"⚖️",r:"Compare deux choses et enchaîne. À la première erreur, ton tour s'arrête.",f:gPM},
+ {id:"chiffre",n:"Le juste chiffre",e:"🎯",r:"Tout le monde répond en secret à la même question. Le plus proche gagne.",f:gChiffre},
+ {id:"frise",n:"La frise",e:"🕰️",r:"Touche les quatre événements du plus ancien au plus récent.",f:gFrise},
+ {id:"indices",n:"Les indices",e:"🕵️",r:"Cinq indices, du plus dur au plus facile. Plus tu trouves tôt, plus tu marques.",f:gIndices},
+ {id:"intrus",n:"L'intrus",e:"🧐",r:"Quatre propositions, une seule n'a rien à faire là. 12 secondes par question.",f:gIntrus},
+ {id:"emoji",n:"Ciné émoji",e:"🎬",r:"Retrouve le film caché derrière les émojis. 12 secondes par film.",f:gEmoji},
+ {id:"maths",n:"Contrôle de maths",e:"🧮",r:"Des calculs tout simples, mais 30 secondes seulement. Le plus rapide gagne, chaque erreur coûte 3 secondes.",f:gMaths},
+ {id:"menteur",n:"Le menteur",e:"🤥",r:"Invente une fausse réponse crédible. Tu marques si tu trouves la vraie, ou si quelqu'un tombe dans ton piège.",f:gMenteur},
+ {id:"bombe",n:"La bombe",e:"💣",r:"Donne une réponse à voix haute puis passe le téléphone. Interdit de répéter. Celui qui tient la bombe quand elle explose perd.",f:gBombe}];
+
+/* ---------- Partie ---------- */
+function board(gain){const idx=S.players.map((_,p)=>p).sort((a,b)=>S.scores[b]-S.scores[a]);
+ return `<ol class="board">${idx.map((p,r)=>`<li class="${r===0&&S.scores[p]>0?"first":""}"><i class="dot" style="background:${col(p)}"></i><span class="n">${esc(S.players[p])}</span>${gain?`<span class="g">+${gain[p]}</span>`:""}<span class="t">${S.scores[p]}</span></li>`).join("")}</ol>`}
+function intro(){const g=S.rounds[S.ri];app.classList.remove("top");show(`<p class="eyebrow">Manche ${S.ri+1} sur ${S.rounds.length}</p><img class="art" src="img/${g.id}.jpg" alt=""><h2 class="big">${g.n}</h2><p class="rule">${g.r}</p><button class="btn" data-a="go">C'est parti</button>`,{go:()=>g.f(res=>roundEnd(res.pts||ranked(res.raw)))})}
+function roundEnd(pts){pts.forEach((v,p)=>S.scores[p]+=v);const last=S.ri>=S.rounds.length-1;confetti(40);
+ show(`<p class="eyebrow">Fin de la manche ${S.ri+1} · ${S.rounds[S.ri].n}</p><h2>Le classement</h2>${board(pts)}<button class="btn" data-a="n">${last?"Voir le podium":"Manche suivante"}</button>`,{n:()=>{if(last)return final();S.ri++;intro()}})}
+function final(){const best=Math.max(...S.scores),win=S.players.map((_,p)=>p).filter(p=>S.scores[p]===best);quitBtn.hidden=true;fx(true);confetti(220);
+ show(`<img class="art" src="img/accueil.jpg" alt=""><p class="eyebrow">${win.length>1?"Égalité au sommet":"Victoire de"}</p><h2 class="big">${win.map(pname).join(" et ")}</h2>${board()}<button class="btn" data-a="re">Rejouer</button><button class="btn ghost" data-a="home">Changer les joueurs</button>`,{re:startMatch,home})}
+function startMatch(){S.scores=zeros();S.rounds=shuffle(GAMES.filter(g=>S.on[g.id]));S.ri=0;quitBtn.hidden=false;intro()}
+
+let quitArmed=0;
+quitBtn.addEventListener("click",()=>{if(Date.now()-quitArmed<3000){quitBtn.textContent="Quitter";quitArmed=0;home()}else{quitArmed=Date.now();quitBtn.textContent="Sûr ? Retouche pour quitter";setTimeout(()=>{quitBtn.textContent="Quitter"},3000)}});
+
+function save(){try{localStorage.setItem("qm",JSON.stringify({p:S.players,on:S.on}))}catch(e){}}
+function home(){stop();quitBtn.hidden=true;app.classList.add("top");let msg="";
+ const read=()=>{S.players=S.players.map((v,i)=>{const el=document.getElementById("p"+i);return el?el.value:v})};
+ const draw=()=>{const nOn=GAMES.filter(g=>S.on[g.id]).length;show(`<div class="hero"><h1>Quiz <em>Mêlée</em></h1><img class="art sm" src="img/accueil.jpg" alt=""></div><p class="lead">Un seul téléphone qui tourne, ${nOn} mini-jeu${nOn>1?"x":""}, et on voit qui a la plus grosse culture.</p>
+  <p class="eyebrow">Les joueurs</p><div class="stack">${S.players.map((v,i)=>`<div class="row"><i class="dot" style="background:${col(i)}"></i><input id="p${i}" class="field" maxlength="14" autocomplete="off" placeholder="Prénom" value="${esc(v)}">${S.players.length>2?`<button class="x" data-a="rm" data-k="${i}" aria-label="Retirer ce joueur">×</button>`:""}</div>`).join("")}${S.players.length<8?`<button class="btn ghost" data-a="add">Ajouter un joueur</button>`:""}</div>
+  <p class="eyebrow">Les manches · touche pour retirer</p><div class="chips">${GAMES.map(g=>`<button class="chip" data-a="tg" data-k="${g.id}" aria-pressed="${!!S.on[g.id]}">${g.e} ${g.n}</button>`).join("")}</div>
+  <p class="msg">${msg}</p><button class="btn" data-a="go">Lancer la partie</button>`,
+  {add:()=>{read();S.players.push("");draw();const el=document.getElementById("p"+(S.players.length-1));if(el)el.focus()},
+   rm:b=>{read();S.players.splice(+b.dataset.k,1);draw()},
+   tg:b=>{read();S.on[b.dataset.k]=!S.on[b.dataset.k];draw()},
+   go:()=>{read();S.players=S.players.map((v,i)=>v.trim()||"Joueur "+(i+1));if(!GAMES.some(g=>S.on[g.id])){msg="Garde au moins un mini-jeu.";return draw()}msg="";save();startMatch()}})};
+ draw()}
+
+try{const d=JSON.parse(localStorage.getItem("qm")||"null");if(d&&Array.isArray(d.p)&&d.p.length>=2){S.players=d.p.slice(0,8).map(String);S.on=d.on||{}}}catch(e){}
+if(S.players.length<2)S.players=["","",""];
+GAMES.forEach(g=>{if(S.on[g.id]===undefined)S.on[g.id]=true});
+home();
+</script>
+
+</body>
+</html>
