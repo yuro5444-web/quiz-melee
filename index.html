@@ -199,13 +199,15 @@ function match(guess,aliases){const g=norm(guess);if(!g)return false;return alia
 function ranked(raw){const s=[...new Set(raw)].sort((a,b)=>b-a),sc=[5,3,2];return raw.map(v=>v<=0?0:(sc[s.indexOf(v)]||1))}
 function order(){const n=S.players.length;return S.players.map((_,i)=>(i+S.ri)%n)}
 function pass(p,cb,sub){show(`<p class="eyebrow">Passe le téléphone à</p><h2 class="big">${pname(p)}</h2><p class="lead">${sub||"Les autres ne regardent pas."}</p><button class="btn" data-a="go">C'est moi</button>`,{go:cb})}
-function turns(fn,done,sub){if(ON.on)return fn(ME,done);const o=order();let i=0;const next=()=>{if(i>=o.length)return done();const p=o[i++];pass(p,()=>fn(p,next),sub)};next()}
-function recap(title,next,sub){show(`<p class="eyebrow">Tour terminé</p><h2 class="big">${title}</h2><p class="lead">${sub||""}</p><button class="btn" data-a="n">Suivant</button>`,{n:next})}
+let LOG=[];
+const logHtml=()=>LOG.length?`<ol class="rev">${LOG.map(l=>`<li class="${l.ok?"good":"bad"}">${l.q}<small>${l.a}</small></li>`).join("")}</ol>`:"";
+function turns(fn,done,sub){if(ON.on){LOG=[];return fn(ME,done)}const o=order();let i=0;const next=()=>{if(i>=o.length)return done();const p=o[i++];pass(p,()=>{LOG=[];fn(p,next)},sub)};next()}
+function recap(title,next,sub){show(`<p class="eyebrow">Tour terminé</p><h2 class="big">${title}</h2><p class="lead">${sub||""}</p><button class="btn" data-a="n">Suivant</button>${ON.on?(LOG.length?`<p class="msg">Les réponses s'affichent quand tout le monde a fini.</p>`:""):(LOG.length?`<p class="eyebrow">Les réponses</p>`+logHtml():"")}`,{n:next})}
 
 /* ---------- Mini-jeux ---------- */
 function gChrono(done){const raw=zeros();turns((p,next)=>{let t=30,ok=0,cur;
   const draw=()=>{cur=deck("vf",VF);show(`<div class="timer"><i id="bar" style="width:${t/30*100}%"></i></div><p class="count"><span id="t">${Math.ceil(t)}</span> s · ${ok} bonne${ok>1?"s":""}</p><p class="q">${cur[0]}</p><div class="duo"><button class="btn yes" data-a="v">Vrai</button><button class="btn no" data-a="f">Faux</button></div>`,{v:()=>ans(1),f:()=>ans(0)},true)};
-  const ans=a=>{if(a===cur[1]){ok++;fx(true)}else{t-=3;fx(false)}if(t>0)draw()};
+  const ans=a=>{if(a===cur[1]){ok++;fx(true)}else{t-=3;fx(false);LOG.push({q:cur[0],a:cur[1]?"C'était vrai":"C'était faux",ok:false})}if(t>0)draw()};
   draw();
   TM.push(setInterval(()=>{t-=.1;const bar=document.getElementById("bar"),tt=document.getElementById("t");if(bar){bar.style.width=Math.max(0,t/30*100)+"%";bar.classList.toggle("low",t<8)}if(tt)tt.textContent=Math.max(0,Math.ceil(t));if(t<=0){stop();raw[p]=ok;recap(ok+" bonne"+(ok>1?"s":"")+" réponse"+(ok>1?"s":""),next)}},100));
  },()=>done({raw}))}
@@ -215,13 +217,13 @@ function gPM(done){const raw=zeros();turns((p,next)=>{const set=deck("pm",PM),po
   const step=()=>{const bi=pool.findIndex(x=>set.far(a[1],x[1]));if(bi<0||streak>=8)return end();const b=pool.splice(bi,1)[0];
     const draw=res=>show(`<p class="eyebrow">${set.t} · série de ${streak}</p><div class="prompt">${a[0]}<small>${set.fmt(a[1])}</small></div><p class="vs">contre</p><div class="prompt">${b[0]}<small>${res===undefined?"?":set.fmt(b[1])}</small></div>${res===undefined?`<div class="duo"><button class="btn" data-a="hi">${set.hi}</button><button class="btn" data-a="lo">${set.lo}</button></div>`:`<p class="why">${res?"Bien vu.":"Raté, ton tour s'arrête là."}</p><button class="btn" data-a="n">${res?"Continuer":"Suivant"}</button>`}`,
       {hi:()=>ans(b[1]>a[1]),lo:()=>ans(b[1]<a[1]),n:()=>{if(res){a=b;step()}else end()}});
-    const ans=okk=>{if(okk)streak++;fx(okk);draw(okk)};
+    const ans=okk=>{fx(okk);LOG.push({q:a[0]+" contre "+b[0],a:a[0]+" : "+set.fmt(a[1])+" · "+b[0]+" : "+set.fmt(b[1]),ok:okk});if(okk){streak++;a=b;step()}else end()};
     draw()};
   step()},()=>done({raw}))}
 
 function chiffreOn(done){const raw=zeros();let k=0,tot=0;
- const one=()=>{if(k>=3){raw[ME]=tot;return done({raw})}k++;const q=deck("ch",CHIFFRES);
-  const reveal=v=>{const sc=v===null?0:Math.max(0,Math.round(100*(1-Math.abs(v-q[1])/q[1])));tot+=sc;fx(sc>=80);
+ const one=()=>{if(k>=3){raw[ME]=tot;return recap("Terminé",()=>done({raw}))}k++;const q=deck("ch",CHIFFRES);
+  const reveal=v=>{const sc=v===null?0:Math.max(0,Math.round(100*(1-Math.abs(v-q[1])/q[1])));tot+=sc;beep(600,.05);LOG.push({q:q[0],a:"Réponse : "+q[1].toLocaleString("fr-FR")+" "+q[2]+" · toi : "+(v===null?"rien":v.toLocaleString("fr-FR"))+" · précision "+sc+" %",ok:sc>=80});return one();
    show(`<p class="eyebrow">La bonne réponse</p><h2 class="big">${q[1].toLocaleString("fr-FR")} <span style="font-size:.45em">${q[2]}</span></h2><p class="why">${v===null?"Trop tard, pas de réponse.":"Ta réponse : "+v.toLocaleString("fr-FR")+" · précision "+sc+" %"}</p><button class="btn" data-a="n">Continuer</button>`,{n:one})};
   const go=()=>{const v=parseFloat(val("num").replace(/\s/g,"").replace(",","."));if(isNaN(v))return;stop();reveal(v)};
   show(`<p class="eyebrow">Question ${k}/3 · le plus proche marque le plus</p><div class="timer"><i id="bar"></i></div><p class="q">${q[0]}</p><input id="num" class="field auto" type="text" inputmode="decimal" autocomplete="off" placeholder="Ton chiffre"><button class="btn" data-a="go">Valider</button>`,{go,enter:go});
@@ -243,24 +245,24 @@ function gFrise(done){const raw=zeros();turns((p,next)=>{let k=0;
   const set=()=>{if(k>=2)return recap(raw[p]+" sur 8",next,"événements à la bonne place");k++;const ev=pickEvents(),sel=[];
    const draw=()=>show(`<p class="eyebrow">Frise ${k}/2 · touche du plus ancien au plus récent</p><div class="opts">${ev.map((e,i)=>`<button class="opt" data-a="t" data-k="${i}">${sel.includes(i)?`<b class="num">${sel.indexOf(i)+1}</b>`:`<b class="num off"></b>`}<span>${e[0]}</span></button>`).join("")}</div><button class="btn" data-a="v" ${sel.length<4?"disabled":""}>Valider</button>`,
     {t:b=>{const i=+b.dataset.k,j=sel.indexOf(i);if(j>=0)sel.splice(j,1);else sel.push(i);draw()},
-     v:()=>{const sorted=ev.slice().sort((a,b)=>a[1]-b[1]);let ok=0;const rows=sorted.map((e,r)=>{const g=ev[sel[r]]===e;if(g)ok++;return `<li class="${g?"good":"bad"}"><b>${e[1]}</b> ${e[0]}</li>`}).join("");raw[p]+=ok;fx(ok===4);
+     v:()=>{const sorted=ev.slice().sort((a,b)=>a[1]-b[1]);let ok=0;const rows=sorted.map((e,r)=>{const g=ev[sel[r]]===e;if(g)ok++;return `<li class="${g?"good":"bad"}"><b>${e[1]}</b> ${e[0]}</li>`}).join("");raw[p]+=ok;beep(600,.05);LOG.push({q:"Frise "+k+" · "+ok+" sur 4 à la bonne place",a:sorted.map(e=>e[1]+" "+e[0]).join(" → "),ok:ok===4});return set();
       show(`<p class="eyebrow">Le bon ordre</p><ol class="rev">${rows}</ol><p class="why">${ok} sur 4 à la bonne place</p><button class="btn" data-a="n">Continuer</button>`,{n:set})}});
    draw()};
   set()},()=>done({raw}))}
 
 function gIndices(done){const raw=zeros();turns((p,next)=>{const it=deck("in",INDICES);let i=0,msg="";
-  const adv=()=>{i++;if(i>4)recap("C'était "+it.n,next,"Aucun point cette fois.");else draw()};
-  const guess=()=>{const v=val("guess");if(!v.trim())return;if(match(v,it.a)){raw[p]=5-i;fx(true);recap("Trouvé : "+it.n,next,(5-i)+" point"+(5-i>1?"s":"")+" de manche")}else{fx(false);msg="« "+esc(v.trim())+" » : raté.";adv()}};
+  const adv=()=>{i++;if(i>4){LOG.push({q:"Qui suis-je ?",a:"C'était "+it.n,ok:false});recap("Pas trouvé",next,"Aucun point cette fois.")}else draw()};
+  const guess=()=>{const v=val("guess");if(!v.trim())return;if(match(v,it.a)){raw[p]=5-i;fx(true);LOG.push({q:"Qui suis-je ?",a:"C'était "+it.n,ok:true});recap("Trouvé !",next,(5-i)+" point"+(5-i>1?"s":"")+" de manche")}else{fx(false);msg="« "+esc(v.trim())+" » : raté.";adv()}};
   const draw=()=>show(`<p class="eyebrow">Qui suis-je ? · ${5-i} point${5-i>1?"s":""} en jeu</p><ol class="clues">${it.c.slice(0,i+1).map(c=>`<li>${c}</li>`).join("")}</ol><p class="msg">${msg}</p><input id="guess" class="field auto" autocomplete="off" placeholder="Ta réponse"><button class="btn" data-a="g">Proposer</button><button class="btn ghost" data-a="s">${i<4?"Indice suivant":"Je donne ma langue au chat"}</button>`,{g:guess,enter:guess,s:()=>{msg="";adv()}});
   draw()},()=>done({raw}))}
 
 function mcq(qs,secs,setRaw,next,sub){let i=0,ok=0;
  const one=()=>{if(i>=qs.length){setRaw(ok);return recap(ok+" sur "+qs.length,next,sub?sub(ok):"")}const q=qs[i++],opts=shuffle(q.opts.map((t,k)=>({t,c:k===0})));
   const draw=picked=>{const fin=picked!==undefined;show(`<p class="eyebrow">${q.label} · ${i}/${qs.length}</p>${fin?"":`<div class="timer"><i id="bar"></i></div>`}${q.prompt?`<div class="prompt ${q.cls||"emo"}">${q.prompt}</div>`:""}<div class="opts">${opts.map((o,k)=>`<button class="opt ${fin?(o.c?"good":k===picked?"bad":""):""}" data-a="o" data-k="${k}" ${fin?"disabled":""}>${o.t}</button>`).join("")}</div>${fin?`<p class="why">${picked<0?"Trop tard. ":""}${q.why||""}</p><button class="btn" data-a="n">Continuer</button>`:""}`,{o:b=>ans(+b.dataset.k),n:one})};
-  const ans=k=>{stop();const good=k>=0&&opts[k].c;if(good)ok++;fx(good);draw(k)};
+  const ans=k=>{stop();const good=k>=0&&opts[k].c;if(good)ok++;beep(600,.05);LOG.push({q:q.log||q.prompt||q.label,a:q.opts[0]+(q.why?" · "+q.why:""),ok:good});one()};
   draw();countdown(secs,()=>ans(-1))};
  one()}
-function gIntrus(done){const raw=zeros();turns((p,next)=>{const qs=[1,2,3,4].map(()=>{const q=deck("it",INTRUS);return{label:"Trouve l'intrus",opts:q[0],why:q[1]}});mcq(qs,12,v=>raw[p]=v,next)},()=>done({raw}))}
+function gIntrus(done){const raw=zeros();turns((p,next)=>{const qs=[1,2,3,4].map(()=>{const q=deck("it",INTRUS);return{label:"Trouve l'intrus",opts:q[0],why:q[1],log:q[0].slice().sort((x,y)=>x.localeCompare(y,"fr")).join(", ")}});mcq(qs,12,v=>raw[p]=v,next)},()=>done({raw}))}
 function gEmoji(done){const raw=zeros();turns((p,next)=>{const qs=[1,2,3,4].map(()=>{const q=deck("em",EMOJI);return{label:"Quel film ?",prompt:q[0],opts:q.slice(1)}});mcq(qs,12,v=>raw[p]=v,next)},()=>done({raw}))}
 
 function mathQ(){const r=(a,b)=>a+Math.floor(rnd()*(b-a+1)),k=r(0,2);let t,v;
@@ -366,7 +368,7 @@ function lobby(st,me){const k="L"+JSON.stringify(st.players)+me;if(ON.key===k)re
 function waiting(st){const k="W"+st.done.join();if(ON.key===k)return;ON.key=k;
  show(`<p class="eyebrow">Manche ${st.ri+1} · terminé pour toi</p><h2>On attend les autres</h2><ol class="board">${st.players.map((p,i)=>`<li><i class="dot" style="background:${col(i)}"></i><span class="n">${esc(p.name)}</span><span class="g">${st.done.includes(p.id)||p.id===ON.id?"terminé":"joue encore"}</span></li>`).join("")}</ol>${ON.host?`<button class="btn ghost" data-a="sk">Ne pas attendre les retardataires</button>`:""}`,{sk:toScore})}
 function scoreOn(st){const last=st.ri>=st.games.length-1,g=S.rounds[st.ri];confetti(40);
- show(`<p class="eyebrow">Fin de la manche ${st.ri+1}${g?" · "+g.n:""}</p><h2>Le classement</h2>${board(st.pts)}${ON.host?`<button class="btn" data-a="n">${last?"Voir le podium":"Manche suivante"}</button>`:`<p class="msg">L'hôte lance la suite.</p>`}`,{n:hostNext})}
+ show(`<p class="eyebrow">Fin de la manche ${st.ri+1}${g?" · "+g.n:""}</p><h2>Le classement</h2>${board(st.pts)}${ON.host?`<button class="btn" data-a="n">${last?"Voir le podium":"Manche suivante"}</button>`:`<p class="msg">L'hôte lance la suite.</p>`}${LOG.length?`<p class="eyebrow">Les réponses de la manche</p>`+logHtml():""}`,{n:hostNext})}
 function finalOn(st){const best=Math.max(...S.scores),win=S.players.map((_,p)=>p).filter(p=>S.scores[p]===best);fx(true);confetti(220);
  show(`<img class="art" src="img/accueil.jpg" alt=""><p class="eyebrow">${win.length>1?"Égalité au sommet":"Victoire de"}</p><h2 class="big">${win.map(pname).join(" et ")}</h2>${board()}${ON.host?`<button class="btn" data-a="re">Rejouer</button>`:`<p class="msg">L'hôte peut relancer une partie.</p>`}`,{re:()=>{ON.st.phase="lobby";pushState()}})}
 function finishOn(res){const st=ON.st,d={t:"raw",m:st.m,ri:st.ri,id:ON.id,v:res.raw?res.raw[ME]||0:0};ON.fin=true;ON.rawMsg=d;ON.key="";if(ON.host)onMsg(d);else{send(d);waiting(st)}}
