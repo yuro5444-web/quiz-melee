@@ -134,15 +134,43 @@ h1 em{display:inline-block;animation:wob 3s ease-in-out infinite}
 #app.m-envers{transform:rotate(180deg)}
 #app.m-miroir{transform:scaleX(-1)}
 #app.m-swap .duo{direction:rtl}
-#app.m-balade .duo .btn{animation:bal1 1.3s ease-in-out infinite alternate;position:relative;z-index:2}
-#app.m-balade .duo .btn:last-child{animation-name:bal2;animation-duration:1.7s}
-@keyframes bal1{0%{transform:translate(0,0)}25%{transform:translate(70%,150px)}50%{transform:translate(20%,40px)}75%{transform:translate(95%,230px)}100%{transform:translate(10%,110px)}}
-@keyframes bal2{0%{transform:translate(0,0)}25%{transform:translate(-80%,70px)}50%{transform:translate(-30%,210px)}75%{transform:translate(-100%,20px)}100%{transform:translate(-15%,160px)}}
+#app.m-balade .duo .btn{animation:bal1 5s ease-in-out infinite alternate;position:relative;z-index:2}
+#app.m-balade .duo .btn:last-child{animation-name:bal2;animation-duration:6s}
+@keyframes bal1{0%{transform:translate(0,0)}25%{transform:translate(3%,70px) rotate(-3deg)}50%{transform:translate(0,130px) rotate(2deg)}75%{transform:translate(3%,40px) rotate(-2deg)}100%{transform:translate(1%,110px) rotate(3deg)}}
+@keyframes bal2{0%{transform:translate(0,0)}25%{transform:translate(-3%,110px) rotate(3deg)}50%{transform:translate(0,30px) rotate(-2deg)}75%{transform:translate(-3%,140px) rotate(2deg)}100%{transform:translate(-1%,60px) rotate(-3deg)}}
 .opt.off{opacity:.22}
 .btn.bz{background:var(--bad);color:#fff;box-shadow:0 7px 0 #b02a22;font-size:36px;letter-spacing:.04em;padding:38px 0;border-radius:999px}
 .btn.bz:active{box-shadow:0 1px 0 #b02a22}
 .bzs{display:flex;flex-wrap:wrap;gap:6px 14px;font:800 16px var(--body)}
 .bzs b{color:var(--sun)}
+.handb{appearance:none;border:0;border-radius:999px;background:var(--sun);color:var(--ink);font:800 14px/1 var(--body);padding:8px 12px;cursor:pointer;box-shadow:0 3px 0 #b98f00;animation:wob 1.2s ease-in-out infinite}
+.handb[disabled]{opacity:.45;animation:none}
+#pick{position:fixed;inset:0;z-index:8;background:rgba(10,15,70,.88);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+#pick .sheet{width:100%;max-width:480px;background:var(--bg);border:2px solid var(--sun);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;max-height:100%;overflow:auto}
+#pick .lead,#pick .eyebrow,#pick .msg{margin:0}
+#pick .chip{text-decoration:none;opacity:1;text-align:left}
+#pick .chip[aria-pressed="true"]{background:var(--sun);color:var(--ink)}
+/* Podium : 10 secondes de danse du gagnant avant le classement */
+.stage{position:relative;height:330px;overflow:hidden;display:flex;justify-content:center;align-items:flex-end;gap:6px;padding-bottom:26px;border-radius:24px;background:radial-gradient(ellipse at 50% 100%,rgba(255,210,31,.35),transparent 65%)}
+.stage .spot{position:absolute;left:50%;bottom:-40%;width:160%;aspect-ratio:1;translate:-50% 0;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,210,31,.28) 0 12deg,transparent 12deg 24deg,rgba(255,93,82,.22) 24deg 36deg,transparent 36deg 48deg);animation:spin 5s linear infinite}
+.stage .floor{position:absolute;left:10%;right:10%;bottom:14px;height:18px;border-radius:50%;background:rgba(0,0,0,.3)}
+.stage .cat.party{position:relative;z-index:1;animation:party 10s var(--d,0s) cubic-bezier(.4,0,.3,1) both,dance .9s calc(10s + var(--d,0s)) ease-in-out infinite}
+.stage .em{position:absolute;bottom:-40px;font-size:30px;animation:floatup 2.6s linear infinite}
+@keyframes floatup{to{transform:translateY(-400px) rotate(40deg);opacity:0}}
+@keyframes party{
+ 0%{transform:translateX(-320px) rotate(-25deg)}
+ 6%{transform:translateX(20px) rotate(10deg)} 8%{transform:translateX(0) rotate(0)}
+ 11%{transform:translateY(-70px) scale(.9,1.15)} 14%{transform:translateY(0) scale(1.2,.75)}
+ 17%{transform:translateY(-90px) scale(.9,1.15) rotate(12deg)} 20%{transform:translateY(0) scale(1.2,.75)} 22%{transform:none}
+ 30%{transform:rotate(360deg)} 31%{transform:rotate(360deg) scaleX(-1)}
+ 36%{transform:translateX(-90px) scaleX(-1) rotate(-8deg)} 40%{transform:translateX(-90px) scaleX(1) rotate(8deg)}
+ 46%{transform:translateX(90px) scaleX(1) rotate(8deg)} 50%{transform:translateX(90px) scaleX(-1) rotate(-8deg)}
+ 55%{transform:translateX(0) scaleX(1)} 58%{transform:scale(1.5,.45)}
+ 63%{transform:translateY(-150px) scale(.8,1.3) rotate(-360deg)} 68%{transform:translateY(0) scale(1.3,.7) rotate(-720deg)} 70%{transform:rotate(-720deg)}
+ 72%{transform:rotate(-738deg) scale(1.15)} 74%{transform:rotate(-702deg) scale(1.2)} 76%{transform:rotate(-738deg) scale(1.3)} 78%{transform:rotate(-702deg) scale(1.35)}
+ 80%{transform:rotate(-738deg) scale(1.45)} 82%{transform:rotate(-702deg) scale(1.5)} 84%{transform:rotate(-738deg) scale(1.55)} 86%{transform:rotate(-702deg) scale(1.6)}
+ 90%{transform:rotate(-720deg) scale(1.75)} 94%{transform:rotate(-720deg) scale(1.75) translateY(-14px)} 97%{transform:rotate(-720deg) scale(.9,1.1)} 100%{transform:rotate(-720deg) scale(1)}}
+.late{display:flex;flex-direction:column;gap:16px;animation:rise .6s 10s both!important}
 .tagb{display:inline-block;background:var(--good);color:var(--ink);border-radius:8px;padding:1px 7px;font-size:13px;margin-left:4px}
 #app.m-glace{pointer-events:none;filter:saturate(.25) brightness(1.2);outline:4px solid #9fe3ff;outline-offset:8px;border-radius:18px}
 @media (prefers-reduced-motion:reduce){*,body::before{animation:none!important}}
@@ -150,8 +178,9 @@ h1 em{display:inline-block;animation:wob 3s ease-in-out infinite}
 
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
+<div id="pick" hidden></div>
 <div class="wrap">
-  <header><div class="brand">Quiz <span>Mêlée</span></div><button class="quit" id="snd" style="margin-left:auto" aria-label="Couper ou remettre le son">🔊</button><button class="quit" id="quit" hidden>Quitter</button></header>
+  <header><div class="brand">Quiz <span>Mêlée</span></div><button class="handb" id="hand" hidden></button><button class="quit" id="snd" style="margin-left:auto" aria-label="Couper ou remettre le son">🔊</button><button class="quit" id="quit" hidden>Quitter</button></header>
   <main id="app"></main>
 </div>
 
@@ -273,13 +302,23 @@ const gfx=()=>GFX[(S.rounds[S.ri]||{}).id];
 function toast(html){const t=document.getElementById("toast");t.innerHTML=html;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),3200)}
 function clearMalus(){clearTimeout(malT);VIS.forEach(k=>app.classList.remove("m-"+k))}
 function applyMalus(k,from){const m=FXN[k];if(!m)return;
- if(VIS.includes(k)){clearMalus();app.classList.add("m-"+k);malT=setTimeout(clearMalus,k==="glace"?3000:6000)}else if(k==="temps"){if(TADD)TADD(-4)}else PEND[k]=1;
+ if(VIS.includes(k)){clearMalus();app.classList.add("m-"+k);malT=setTimeout(clearMalus,k==="glace"?3000:k==="balade"?9000:6000)}else if(k==="temps"){if(TADD)TADD(-4)}else PEND[k]=1;
  beep(220,.3);toast(`${m[0]} Malus de <b>${esc(from)}</b> : ${m[1]}`)}
 function bonus(){const g=gfx();if(!g)return;if(g.b==="temps"){if(TADD)TADD(3)}else PEND[g.b]=1;toast(`🎁 2 d'affilée ! Bonus : ${BON[g.b]}`)}
-function hit(good){if(!ON.on)return;if(!good){SERIE=0;return}SERIE++;if(SERIE===2)return bonus();if(SERIE<3)return;SERIE=0;const st=ON.st,g=gfx();if(!st||!g||!g.m.length)return;
- const c=st.players.filter(p=>p.id!==ON.id&&!st.done.includes(p.id));if(!c.length)return;
- const to=c[Math.floor(Math.random()*c.length)],k=g.m[Math.floor(Math.random()*g.m.length)];
- send({t:"mal",m:st.m,ri:st.ri,from:ON.name,to:to.id,k});toast(`${FXN[k][0]} 3 d'affilée ! Malus pour <b>${esc(to.name)}</b> : ${FXN[k][1]}`)}
+/* Les malus gagnés (3 d'affilée) restent en main, 3 au maximum, d'une manche à l'autre : le joueur choisit quand, lequel et sur qui. */
+let HAND=0,pickK="";const handBtn=document.getElementById("hand"),pickEl=document.getElementById("pick");
+function handUp(){const st=ON.st,g=gfx(),ok=ON.on&&st&&st.phase==="play"&&HAND>0;handBtn.hidden=!ok;if(!ok){pickEl.hidden=true;return}
+ const can=g&&g.m.length;handBtn.disabled=!can;handBtn.textContent=can?"⚡ Malus ×"+HAND:"⚡ ×"+HAND+" · pas sur ce jeu";if(!can)pickEl.hidden=true}
+function pickOpen(){const st=ON.st,g=gfx();if(!st||!g||!g.m.length||!HAND)return;if(!g.m.includes(pickK))pickK=g.m[0];
+ const c=st.players.filter(p=>p.id!==ON.id&&!st.done.includes(p.id));
+ pickEl.innerHTML=`<div class="sheet"><p class="eyebrow">Quel malus ?</p>${g.m.length>1?`<div class="chips">${g.m.map(k=>`<button class="chip" data-k="${k}" aria-pressed="${k===pickK}">${FXN[k][0]} ${FXN[k][1]}</button>`).join("")}</div>`:`<p class="lead">${FXN[pickK][0]} ${FXN[pickK][1]}</p>`}<p class="eyebrow">Pour qui ?</p>${c.length?c.map(p=>`<button class="btn" data-to="${esc(p.id)}">${esc(p.name)}</button>`).join(""):`<p class="msg">Tout le monde a fini cette manche. Garde-le pour la suivante.</p>`}<button class="btn ghost" data-x="1">Garder pour plus tard</button></div>`;pickEl.hidden=false}
+handBtn.addEventListener("click",pickOpen);
+pickEl.addEventListener("click",e=>{const b=e.target.closest("button");if(!b){if(e.target===pickEl)pickEl.hidden=true;return}
+ if(b.dataset.k){pickK=b.dataset.k;return pickOpen()}
+ if(b.dataset.to){const st=ON.st,to=st&&st.players.find(p=>p.id===b.dataset.to);if(to&&HAND>0&&st.phase==="play"){HAND--;send({t:"mal",m:st.m,ri:st.ri,from:ON.name,to:to.id,k:pickK});toast(`${FXN[pickK][0]} Malus envoyé à <b>${esc(to.name)}</b> : ${FXN[pickK][1]}`)}}
+ pickEl.hidden=true;handUp()});
+function hit(good){if(!ON.on)return;if(!good){SERIE=0;return}SERIE++;if(SERIE===2)return bonus();if(SERIE<3)return;SERIE=0;if(!ON.st)return;
+ if(HAND>=3)return toast("⚡ 3 d'affilée ! Mais ta main est pleine : envoie d'abord un malus.");HAND++;beep(1040,.12);toast("⚡ 3 d'affilée ! <b>Malus gagné</b> : touche ⚡ en haut pour choisir quand et pour qui.");handUp()}
 
 /* ---------- Mini-jeux ---------- */
 function gChrono(done){const raw=zeros();turns((p,next)=>{let t=45,ok=0,cur;TADD=d=>{t+=d};
@@ -486,22 +525,26 @@ function onMsg(d){const st=ON.st;
 function toScore(){const st=ON.st;for(const k in ON.used)st.cur[k]=(st.cur[k]||0)+ON.used[k];ON.used={};try{localStorage.setItem("qmcur",JSON.stringify({ps:st.ps,cur:st.cur}))}catch(e){}const pts=ranked(st.players.map(p=>ON.raws[p.id]||0));st.pts=pts;st.scores=st.scores.map((v,i)=>v+pts[i]);st.phase="score";pushState()}
 function hostNext(){const st=ON.st;if(st.ri>=st.games.length-1)st.phase="final";else{st.ri++;st.phase="play";st.done=[];ON.raws={};ON.used={};bzInit(st)}pushState()}
 function hostStart(){const st=ON.st;let sv={};try{sv=JSON.parse(localStorage.getItem("qmcur"))||{}}catch(e){}st.ps=+sv.ps||1+Math.floor(Math.random()*1e9);st.cur=sv.cur&&typeof sv.cur==="object"?sv.cur:{};ON.used={};st.m++;st.games=shuffle(ONLINE_IDS.filter(id=>id!=="buzz"||BUZZ.length));st.seed=Math.floor(Math.random()*1e9);st.scores=st.players.map(()=>0);st.pts=[];st.ri=0;st.done=[];ON.raws={};st.phase="play";bzInit(st);pushState()}
-function applyState(st){const me=st.players.findIndex(p=>p.id===ON.id);quitBtn.hidden=false;
+function applyState(st){const me=st.players.findIndex(p=>p.id===ON.id);quitBtn.hidden=false;if(ON.mm!==st.m){ON.mm=st.m;HAND=0}applyState2(st,me);handUp()}
+function applyState2(st,me){
  if(st.phase==="lobby"){ON.round=ON.seen="";return lobby(st,me)}
  if(me<0){if(ON.key!=="out"){ON.key="out";app.classList.remove("top");show(`<p class="eyebrow">Salon ${esc(ON.code)}</p><h2>Partie déjà lancée</h2><p class="lead">Reste sur cette page, tu entreras à la prochaine partie.</p>`)}return}
  ME=me;S.players=st.players.map(p=>String(p.name));S.avs=st.players.map(p=>avOf(p.av));S.scores=st.scores.slice();S.rounds=st.games.map(id=>GAMES.find(g=>g.id===id)).filter(Boolean);S.ri=st.ri;
  const k=st.m+":"+st.ri;
- if(st.phase==="play"){if(ON.round!==k){ON.round=k;ON.key="";ON.fin=st.done.includes(ON.id);if(!ON.fin){for(const x in DK)delete DK[x];CUR=Object.assign({},st.cur);USED={};PS=st.ps||1;SERIE=0;PEND={};TADD=null;BZR=null;clearMalus();rnd=seeded(st.seed+st.ri*7919);return intro()}}if(ON.fin)waiting(st);else if(BZR)BZR(st)}
+ if(st.phase==="play"){if(ON.round!==k){ON.round=k;ON.key="";ON.fin=st.done.includes(ON.id);if(!ON.fin){for(const x in DK)delete DK[x];CUR=Object.assign({},st.cur);USED={};PS=st.ps||1;LOG=[];SERIE=0;PEND={};TADD=null;BZR=null;clearMalus();rnd=seeded(st.seed+st.ri*7919);return intro()}}if(ON.fin)waiting(st);else if(BZR)BZR(st)}
  else if(ON.seen!==k+st.phase){ON.seen=k+st.phase;ON.key="";stop();clearMalus();app.classList.remove("top");if(st.phase==="final")finalOn(st);else scoreOn(st)}}
 function lobby(st,me){const k="L"+JSON.stringify(st.players)+me;if(ON.key===k)return;ON.key=k;app.classList.add("top");const link=location.origin+location.pathname+"#"+ON.code,n=st.players.length;
- show(`<p class="eyebrow">Code du salon</p><div class="code">${esc(ON.code)}</div><p class="lead">Envoie ce lien à tes potes. Ils écrivent leur prénom et apparaissent ici.</p><div class="link" id="lk">${esc(link)}</div><button class="btn ghost" data-a="cp">Copier le lien</button><p class="eyebrow">${n} joueur${n>1?"s":""} dans le salon</p><div class="crew">${st.players.map((p,i)=>`<figure class="${i===me?"me":""}"><img src="img/p-${avOf(p.av)}.png" alt="${esc((AV.find(a=>a.id===avOf(p.av))||{}).n||"")}" style="animation-delay:${-i*.23}s">${esc(p.name)}<small>${[p.id===st.h?"hôte":"",i===me?"toi":""].filter(Boolean).join(" · ")}</small></figure>`).join("")}</div>${me<0?`<p class="msg">Connexion au salon…</p>`:ON.host?`<button class="btn" data-a="go" ${n<2?"disabled":""}>${n<2?"En attente d'un joueur":"Lancer la partie"}</button>`:`<p class="msg">L'hôte lance la partie quand tout le monde est là.</p>`}<p class="lead">🎁 2 bonnes réponses d'affilée : un bonus pour toi.<br>⚡ 3 d'affilée : un malus pour un adversaire.</p>`,
+ show(`<p class="eyebrow">Code du salon</p><div class="code">${esc(ON.code)}</div><p class="lead">Envoie ce lien à tes potes. Ils écrivent leur prénom et apparaissent ici.</p><div class="link" id="lk">${esc(link)}</div><button class="btn ghost" data-a="cp">Copier le lien</button><p class="eyebrow">${n} joueur${n>1?"s":""} dans le salon</p><div class="crew">${st.players.map((p,i)=>`<figure class="${i===me?"me":""}"><img src="img/p-${avOf(p.av)}.png" alt="${esc((AV.find(a=>a.id===avOf(p.av))||{}).n||"")}" style="animation-delay:${-i*.23}s">${esc(p.name)}<small>${[p.id===st.h?"hôte":"",i===me?"toi":""].filter(Boolean).join(" · ")}</small></figure>`).join("")}</div>${me<0?`<p class="msg">Connexion au salon…</p>`:ON.host?`<button class="btn" data-a="go" ${n<2?"disabled":""}>${n<2?"En attente d'un joueur":"Lancer la partie"}</button>`:`<p class="msg">L'hôte lance la partie quand tout le monde est là.</p>`}<p class="lead">🎁 2 bonnes réponses d'affilée : un bonus pour toi.<br>⚡ 3 d'affilée : tu gagnes un malus, à envoyer quand tu veux et à qui tu veux.</p>`,
  {go:hostStart,cp:b=>{const sel=()=>{const r=document.createRange();r.selectNodeContents(document.getElementById("lk"));const s=getSelection();s.removeAllRanges();s.addRange(r)};try{navigator.clipboard.writeText(link).then(()=>{b.textContent="Lien copié"},sel)}catch(e){sel()}}})}
 function waiting(st){const k="W"+st.done.join();if(ON.key===k)return;ON.key=k;
  show(`<p class="eyebrow">Manche ${st.ri+1} · terminé pour toi</p><h2>On attend les autres</h2><ol class="board">${st.players.map((p,i)=>`<li><img class="ava" src="img/p-${avOf(p.av)}.png" alt=""><span class="n">${esc(p.name)}</span><span class="g">${st.done.includes(p.id)||p.id===ON.id?"terminé":"joue encore"}</span></li>`).join("")}</ol>${ON.host?`<button class="btn ghost" data-a="sk">Ne pas attendre les retardataires</button>`:""}`,{sk:toScore})}
 function scoreOn(st){const last=st.ri>=st.games.length-1,g=S.rounds[st.ri];confetti(40);
  show(`<p class="eyebrow">Fin de la manche ${st.ri+1}${g?" · "+g.n:""}</p><h2>Le classement</h2>${board(st.pts)}${ON.host?`<button class="btn" data-a="n">${last?"Voir le podium":"Manche suivante"}</button>`:`<p class="msg">L'hôte lance la suite.</p>`}${LOG.length?`<p class="eyebrow">Les réponses de la manche</p>`+logHtml():""}`,{n:hostNext})}
 function finalOn(st){const best=Math.max(...S.scores),win=S.players.map((_,p)=>p).filter(p=>S.scores[p]===best);fx(true);confetti(220);
- show(`<img class="cat" src="img/p-${avOf(S.avs[win[0]])}.png" alt=""><p class="eyebrow">${win.length>1?"Égalité au sommet":"Victoire de"}</p><h2 class="big">${win.map(pname).join(" et ")}</h2>${board()}${ON.host?`<button class="btn" data-a="re">Rejouer</button>`:`<p class="msg">L'hôte peut relancer une partie.</p>`}`,{re:()=>{ON.st.phase="lobby";pushState()}})}
+ show(`<div class="stage"><i class="spot"></i><i class="floor"></i>${["🎉","⭐","🏆","🎊","✨","🥳"].map((e,i)=>`<span class="em" style="left:${6+i*16}%;animation-delay:${-i*.45}s">${e}</span>`).join("")}${win.map((p,i)=>`<img class="cat party" src="img/p-${avOf(S.avs[p])}.png" alt="" style="--d:${i*.2}s${win.length>1?";width:"+Math.max(60,Math.floor(260/win.length))+"px":""}">`).join("")}</div><p class="eyebrow">${win.length>1?"Égalité au sommet":"Victoire de"}</p><h2 class="big">${win.map(pname).join(" et ")}</h2><div class="late">${board()}${ON.host?`<button class="btn" data-a="re">Rejouer</button>`:`<p class="msg">L'hôte peut relancer une partie.</p>`}</div>`,{re:()=>{ON.st.phase="lobby";pushState()}});
+ /* petite musique de fête et confettis pendant les 10 secondes de danse */
+ const tune=[523,659,784,659,880,784,659,523,587,698,880,698,988,880,698,587];let n=0;
+ TM.push(setInterval(()=>{if(n>=40)return;beep(tune[n%16]*(n>=32?2:1),.11,n%4===0?"square":"triangle");if(n%8===4)confetti(70);n++},250))}
 function finishOn(res){const st=ON.st,d={t:"raw",m:st.m,ri:st.ri,id:ON.id,v:res.raw?res.raw[ME]||0:0,u:USED};ON.fin=true;clearMalus();TADD=null;ON.rawMsg=d;ON.key="";if(ON.host)onMsg(d);else{send(d);waiting(st)}}
 function goOnline(host){const name=val("me").trim().slice(0,14),code=host?Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random()*24)]).join(""):val("code").trim().toUpperCase();
  if(!name)return home("Écris ton prénom d'abord.");if(!/^[A-Z]{4}$/.test(code))return home("Le code du salon fait 4 lettres.");
@@ -511,7 +554,7 @@ function goOnline(host){const name=val("me").trim().slice(0,14),code=host?Array.
  connect(err=>{if(err){leave(err);return}
   if(host){ON.st={t:"state",h:ON.id,m:0,phase:"lobby",ri:0,players:[{id:ON.id,name,av:ON.av}],games:[],seed:0,pts:[],scores:[],done:[]};pushState()}
   else{send({t:"join",id:ON.id,name,av:ON.av});setTimeout(()=>{if(ON.on&&ON.code===code&&!ON.st)leave("Salon "+code+" introuvable. Vérifie le code, ou demande à l'hôte de rester sur la page.")},9000)}})}
-function leave(msg){clearMalus();clearTimeout(bzT);BZR=null;if(ON.cli){try{ON.cli.end(true)}catch(e){}}clearInterval(ON.iv);ON.cli=null;ON.on=false;ON.host=false;ON.st=null;rnd=Math.random;home(typeof msg==="string"?msg:"")}
+function leave(msg){clearMalus();HAND=0;handBtn.hidden=true;pickEl.hidden=true;clearTimeout(bzT);BZR=null;if(ON.cli){try{ON.cli.end(true)}catch(e){}}clearInterval(ON.iv);ON.cli=null;ON.on=false;ON.host=false;ON.st=null;rnd=Math.random;home(typeof msg==="string"?msg:"")}
 
 function home(msg){stop();quitBtn.hidden=true;app.classList.add("top");const h=(location.hash||"").slice(1).toUpperCase(),code=/^[A-Z]{4}$/.test(h)?h:"";
  show(`<div class="hero"><h1>Quiz <em>Mêlée</em></h1><img class="cat" id="hero" src="img/p-${ON.av}.png" alt="Ton personnage qui danse"></div><p class="lead">Des mini-jeux de culture et de rapidité, à jouer entre potes.</p>
