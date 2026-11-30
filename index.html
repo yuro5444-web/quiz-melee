@@ -120,16 +120,34 @@ body::before{content:"";position:fixed;inset:-60vmax;z-index:0;pointer-events:no
 body.shake .wrap{animation:shake .5s}
 h1 em{display:inline-block;animation:wob 3s ease-in-out infinite}
 @keyframes wob{50%{transform:rotate(-3deg) scale(1.04)}}
+#toast{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top,0px));transform:translate(-50%,-160%);z-index:9;width:max-content;max-width:min(92vw,440px);background:var(--ink);color:var(--card);border:2px solid var(--sun);border-radius:14px;padding:12px 16px;font:600 15px/1.3 var(--body);text-align:center;transition:transform .3s cubic-bezier(.2,.9,.3,1.25);pointer-events:none}
+#toast.on{transform:translate(-50%,0)}
+#toast b{color:var(--sun)}
+/* Malus : une gêne de quelques secondes posée sur la zone de jeu */
+#app{transition:filter .25s,opacity .25s}
+#app.m-flou{filter:blur(5px)}
+#app.m-envers{transform:rotate(180deg)}
+#app.m-miroir{transform:scaleX(-1)}
+#app.m-swap .duo{direction:rtl}
+.opt.off{opacity:.22}
+.btn.bz{background:var(--bad);color:#fff;box-shadow:0 7px 0 #b02a22;font-size:36px;letter-spacing:.04em;padding:38px 0;border-radius:999px}
+.btn.bz:active{box-shadow:0 1px 0 #b02a22}
+.bzs{display:flex;flex-wrap:wrap;gap:6px 14px;font:800 16px var(--body)}
+.bzs b{color:var(--sun)}
+.tagb{display:inline-block;background:var(--good);color:var(--ink);border-radius:8px;padding:1px 7px;font-size:13px;margin-left:4px}
+#app.m-glace{pointer-events:none;filter:saturate(.25) brightness(1.2);outline:4px solid #9fe3ff;outline-offset:8px;border-radius:18px}
 @media (prefers-reduced-motion:reduce){*,body::before{animation:none!important}}
 </style>
 
 <canvas id="fx" aria-hidden="true"></canvas>
+<div id="toast" role="status"></div>
 <div class="wrap">
   <header><div class="brand">Quiz <span>Mêlée</span></div><button class="quit" id="quit" hidden>Quitter</button></header>
   <main id="app"></main>
 </div>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="questions.js"></script>
 <script>
 /* ---------- Données ---------- */
 const VF=[["Le mont Blanc est le plus haut sommet des Alpes.",1],["L'Australie est plus grande que l'Europe.",0],["Une araignée a huit pattes.",1],["Le Portugal a une frontière avec la France.",0],["Le cœur humain a quatre cavités.",1],["La Grande Muraille de Chine se voit à l'œil nu depuis la Lune.",0],["Victor Hugo a écrit Les Misérables.",1],["Le Canada est le plus grand pays du monde.",0],["L'eau bout à 100 °C au niveau de la mer.",1],["Les chauves-souris sont aveugles.",0],["Le Nil coule en Égypte.",1],["La somme des angles d'un triangle fait 180°.",1],["Napoléon est mort à Sainte-Hélène.",1],["La capitale de l'Australie est Sydney.",0],["Le requin est un mammifère.",0],["La Joconde est exposée au Louvre.",1],["Le Soleil est une étoile.",1],["Botaniquement, la tomate est un fruit.",1],["Au Brésil, on parle espagnol.",0],["Un octogone a six côtés.",0],["Mozart est né à Salzbourg.",1],["La tour de Pise est en Espagne.",0],["Le guépard est l'animal terrestre le plus rapide.",1],["La Seine traverse Lyon.",0],["Un marathon fait un peu plus de 42 km.",1],["Le premier homme sur la Lune était Buzz Aldrin.",0],["Le kiwi est aussi un oiseau.",1],["Le symbole chimique de l'or est Au.",1],["Le Japon est formé d'une seule île.",0],["Les Beatles viennent de Liverpool.",1],["Le Sahara est le plus grand désert chaud du monde.",1],["La Révolution française a commencé en 1789.",1],["Le dauphin respire avec des branchies.",0],["Au rugby à XV, on joue à 15 contre 15.",1],["Berlin est la capitale de l'Autriche.",0],["Une année bissextile compte 366 jours.",1],["Picasso était espagnol.",1],["Vénus est la planète la plus proche du Soleil.",0],["Un adulte a 206 os.",1],["Le Mexique est en Amérique du Sud.",0],["Le français est une langue officielle du Canada.",1],["Le diamant est fait de carbone.",1],["La Corse est plus grande que la Sicile.",0],["Avatar a été réalisé par Steven Spielberg.",0],["Le Vatican est le plus petit pays du monde.",1],["Un siècle dure 1 000 ans.",0],["La ville de Marseille compte plus d'habitants que celle de Lyon.",1],["Roland-Garros se joue sur gazon.",0],["L'Everest se trouve dans l'Himalaya.",1],["La lettre la plus utilisée en français est le E.",1],["Le Kenya est en Asie.",0],["Shakespeare a écrit Roméo et Juliette.",1],["La lumière du Soleil met environ 8 minutes à atteindre la Terre.",1],["Le Danemark utilise l'euro.",0],["La baleine bleue est le plus gros animal du monde.",1],["Tintin a été créé par Hergé.",1],["Le tennis de table est un sport olympique.",1],["Un hexagone a huit côtés.",0],["L'Amazone traverse l'Afrique.",0],["Le Louvre était un palais royal.",1],["Le Rhône se jette dans la Méditerranée.",1],["Madrid est la capitale du Portugal.",0],["Une semaine compte 168 heures.",1],["Le Titanic a coulé en 1912.",1],["Le panda géant vit à l'état sauvage en Chine.",1],["L'italien est la langue officielle de l'Argentine.",0],["La tour Eiffel se trouve à Lyon.",0],["Le basket se joue à cinq contre cinq.",1],["Un kilomètre fait 100 mètres.",0],["Léonard de Vinci a peint la Joconde.",1],["La Lune est plus grande que la Terre.",0],["New York est la capitale des États-Unis.",0],["La Belgique a une frontière avec la France.",1],["Le cheval est un herbivore.",1],["Il y a 60 secondes dans une heure.",0],["Le drapeau italien est vert, blanc et rouge.",1],["Mars est surnommée la planète rouge.",1],["Astérix est un Romain.",0],["La Suisse fait partie de l'Union européenne.",0],["Le football américain se joue avec un ballon ovale.",1],["Londres est traversée par la Tamise.",1],["Un triangle a quatre côtés.",0],["Harry Potter étudie à Poudlard.",1],["Le Maroc est en Afrique.",1],["Le chiffre romain X vaut 5.",0]];
@@ -143,7 +161,7 @@ const PM=[
  {t:"Année de sortie au cinéma",hi:"Sorti après",lo:"Sorti avant",far:(a,b)=>Math.abs(a-b)>=2,fmt:v=>"sorti en "+v,
   items:[["Titanic",1997],["Le Roi Lion",1994],["Intouchables",2011],["Avatar",2009],["Jurassic Park",1993],["Les Bronzés",1978],["La Grande Vadrouille",1966],["Le premier Star Wars",1977],["Le Fabuleux Destin d'Amélie Poulain",2001],["Matrix",1999],["Bienvenue chez les Ch'tis",2008],["Le Parrain",1972],["E.T. l'extra-terrestre",1982],["Retour vers le futur",1985],["Gladiator",2000],["Inception",2010],["La Reine des neiges",2013],["Astérix et Obélix : Mission Cléopâtre",2002],["OSS 117 : Le Caire, nid d'espions",2006]]}];
 
-const CHIFFRES=[["Combien de marches mènent au sommet de la tour Eiffel ?",1665,"marches"],["Combien d'os compte le corps d'un adulte ?",206,"os"],["Quelle est la longueur de la Loire, en kilomètres ?",1006,"km"],["Combien de pays sont membres de l'ONU ?",193,"pays"],["Combien de kilomètres séparent Paris de New York à vol d'oiseau ?",5837,"km"],["Combien de touches a un piano classique ?",88,"touches"],["Combien la France compte-t-elle de départements ?",101,"départements"],["Quelle distance moyenne sépare la Terre de la Lune, en kilomètres ?",384400,"km"],["Combien de minutes dure le film Titanic ?",194,"minutes"],["Quelle est la vitesse du son dans l'air, en mètres par seconde ?",343,"m/s"],["Quelle est la longueur totale de la Grande Muraille de Chine, en kilomètres ?",21196,"km"],["Combien d'épisodes compte la série Friends ?",236,"épisodes"],["En quelle année a eu lieu le premier Tour de France ?",1903,""],["Quelle est la circonférence de la Terre à l'équateur, en kilomètres ?",40075,"km"],["Quelle est la longueur du Nil, en kilomètres ?",6650,"km"],["Combien d'éléments compte le tableau périodique ?",118,"éléments"],["Combien de langues officielles compte l'Union européenne ?",24,"langues"],["Quelle est la profondeur de la fosse des Mariannes, en mètres ?",10935,"m"]];
+const CHIFFRES=[["Combien de marches mènent au sommet de la tour Eiffel ?",1665,"marches"],["Combien d'os compte le corps d'un adulte ?",206,"os"],["Quelle est la longueur de la Loire, en kilomètres ?",1006,"km"],["Combien de pays sont membres de l'ONU ?",193,"pays"],["Combien de kilomètres séparent Paris de New York à vol d'oiseau ?",5837,"km"],["Combien de touches a un piano classique ?",88,"touches"],["Combien la France compte-t-elle de départements ?",101,"départements"],["Quelle distance moyenne sépare la Terre de la Lune, en kilomètres ?",384400,"km"],["Combien de minutes dure le film Titanic ?",194,"minutes"],["Quelle est la vitesse du son dans l'air, en mètres par seconde ?",343,"m/s"],["Quelle est la longueur totale de la Grande Muraille de Chine, en kilomètres ?",21196,"km"],["Combien d'épisodes compte la série Friends ?",236,"épisodes"],["Quelle est la circonférence de la Terre à l'équateur, en kilomètres ?",40075,"km"],["Quelle est la longueur du Nil, en kilomètres ?",6650,"km"],["Combien d'éléments compte le tableau périodique ?",118,"éléments"],["Combien de langues officielles compte l'Union européenne ?",24,"langues"],["Quelle est la profondeur de la fosse des Mariannes, en mètres ?",10935,"m"]];
 
 const FRISE=[["Prise de la Bastille",1789],["Sacre de Napoléon",1804],["Inauguration de la tour Eiffel",1889],["Naufrage du Titanic",1912],["Début de la Première Guerre mondiale",1914],["Droit de vote des femmes en France",1944],["Premier pas sur la Lune",1969],["Chute du mur de Berlin",1989],["Arrivée des pièces et billets en euros",2002],["Première Coupe du monde de foot gagnée par la France",1998],["Christophe Colomb atteint l'Amérique",1492],["Charlemagne sacré empereur",800],["Bataille de Marignan",1515],["Mort de Louis XIV",1715],["Sortie du premier iPhone",2007],["Création de Facebook",2004],["Première projection des frères Lumière",1895],["Abolition de la peine de mort en France",1981],["Mai 68",1968],["Fin de la Seconde Guerre mondiale",1945],["Lancement de Spoutnik",1957],["Ouverture du tunnel sous la Manche",1994],["Bataille de Waterloo",1815],["Jeanne d'Arc délivre Orléans",1429],["Indépendance des États-Unis",1776],["Catastrophe de Tchernobyl",1986],["Attentats du 11 septembre",2001],["Jeux olympiques de Paris",2024]];
 
@@ -169,6 +187,7 @@ const EMOJI=[["🦁👑","Le Roi Lion","Madagascar","Le Livre de la jungle","Tar
 
 const MENTEUR=[["Quel animal est l'emblème national de l'Écosse ?","La licorne","licorne"],["De quelle couleur est la « boîte noire » d'un avion ?","Orange","orange"],["De quel pays vient l'ancêtre du croissant ?","L'Autriche","autriche"],["Quel animal a des empreintes digitales presque identiques aux nôtres ?","Le koala","koala"],["Quel aliment peut se conserver des milliers d'années sans se périmer ?","Le miel","miel"],["De quel pays vient le chapeau panama ?","L'Équateur","equateur"],["Combien de cœurs possède une pieuvre ?","Trois","trois","3"],["Quel pays couvre le plus de fuseaux horaires, territoires d'outre-mer compris ?","La France","france"],["Quel oiseau est capable de voler en arrière ?","Le colibri","colibri"],["Sur quelle planète une journée dure-t-elle plus longtemps qu'une année ?","Vénus","venus"],["Dans quelle ville se trouve la statue de la Petite Sirène ?","Copenhague","copenhague"],["Quel est le sport national du Japon ?","Le sumo","sumo"]];
 
+const BUZZ=[];
 const BOMBE=["Un pays d'Afrique","Un prénom qui commence par M","Une marque de voiture","Un fromage","Un film avec un animal","Une capitale européenne","Un sport olympique","Un personnage de dessin animé","Un fruit ou un légume vert","Une chose qu'on trouve dans une salle de bain","Un joueur ou une joueuse de foot","Un métier","Une ville française","Un chanteur ou une chanteuse français","Un mot qui finit par -tion","Une série télé","Un pays d'Asie","Un instrument de musique","Une marque de vêtements","Un animal qui vit dans l'eau"];
 
 /* ---------- Outils ---------- */
@@ -179,13 +198,30 @@ let H={},TM=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let rnd=Math.random,ME=0;
 function seeded(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const shuffle=(a,r=rnd)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const zeros=()=>S.players.map(()=>0);
 const col=p=>COLORS[p%COLORS.length];
 const pname=p=>`<span style="color:${col(p)}">${esc(S.players[p])}</span>`;
 const val=id=>(document.getElementById(id)||{}).value||"";
 const DK={};
-function deck(k,arr){if(!DK[k]||!DK[k].length)DK[k]=shuffle(arr.slice());return DK[k].pop()}
+/* Pioche en ligne : chaque liste a un ordre fixe propre à l'hôte (PS) et un curseur (CUR) qui avance de partie en partie,
+   pour ne revoir une question qu'une fois toute la liste passée. USED compte ce que ce joueur a consommé dans la manche. */
+let CUR={},USED={},PS=1;const PERM={};
+function deck(k,arr){if(!ON.on){if(!DK[k]||!DK[k].length)DK[k]=shuffle(arr.slice());return DK[k].pop()}
+ const n=arr.length,pos=(CUR[k]||0)+(USED[k]||0),c=Math.floor(pos/n),key=k+":"+c+":"+PS+":"+n;USED[k]=(USED[k]||0)+1;
+ if(!PERM[key]){let h=PS+c*7919;for(const ch of k)h=Math.imul(h^ch.charCodeAt(0),16777619);PERM[key]=shuffle(arr.map((_,i)=>i),seeded(h))}
+ return arr[PERM[key][pos%n]]}
+/* Banque étendue (questions.js) : fusion + questions fabriquées à partir des tables, avec un tirage fixe pour que tous les joueurs aient les mêmes listes */
+(function(){if(typeof QX==="undefined")return;const r=seeded(20261130),pick=a=>a[Math.floor(r()*a.length)];
+ VF.push(...QX.vf);BUZZ.push(...(QX.buzz||[]));CHIFFRES.push(...QX.chiffres);FRISE.push(...QX.frise);INDICES.push(...QX.indices);PM[2].items.push(...QX.films);PM.push(...QX.pm);
+ QX.caps.forEach(c=>{VF.push([`La capitale ${c[0]} est ${c[1]}.`,1]);const o=pick(QX.caps.filter(x=>x[2]===c[2]&&x!==c));VF.push([`La capitale ${c[0]} est ${o[1]}.`,0])});
+ const seen=new Set(),cmp=(items,gap,tpl,n)=>{for(let i=0;i<n;i++){const a=pick(items),b=pick(items),t=tpl(a[0],b[0]);if(Math.abs(a[1]-b[1])<gap||seen.has(t))continue;seen.add(t);VF.push([t,a[1]<b[1]?1:0])}};
+ cmp(PM[2].items,3,(a,b)=>`« ${a} » est sorti avant « ${b} ».`,110);
+ cmp(QX.births,5,(a,b)=>`${a} a vu le jour avant ${b}.`,110);
+ QX.fam.forEach(f=>f.forEach(A=>f.forEach(B=>{if(A===B)return;for(let i=0;i<2;i++){const x=pick(B[1]),o=shuffle(A[1].slice(),r).slice(0,3);INTRUS.push([[x,...o],`${x} : ${B[0]}. Les autres : ${A[0]}.`])}})));
+ const titles=[...new Set(EMOJI.map(e=>e[1]).concat(QX.emoji.map(e=>e[1])))];
+ QX.emoji.forEach(e=>EMOJI.push([e[0],e[1],...shuffle(titles.filter(t=>t!==e[1]),r).slice(0,3)]));
+})();
 function stop(){TM.forEach(clearInterval);TM=[]}
 const cv=document.getElementById("fx"),cx=cv.getContext("2d");let parts=[],raf=0;
 function confetti(n){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;cv.width=innerWidth;cv.height=innerHeight;for(let i=0;i<n;i++)parts.push({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,s:6+Math.random()*7,r:Math.random()*6,c:COLORS[i%COLORS.length]});if(!raf)raf=requestAnimationFrame(tickC)}
@@ -209,30 +245,53 @@ const logHtml=()=>LOG.length?`<ol class="rev">${LOG.map(l=>`<li class="${l.ok?"g
 function turns(fn,done,sub){if(ON.on){LOG=[];return fn(ME,done)}const o=order();let i=0;const next=()=>{if(i>=o.length)return done();const p=o[i++];pass(p,()=>{LOG=[];fn(p,next)},sub)};next()}
 function recap(title,next,sub){show(`<p class="eyebrow">Tour terminé</p><h2 class="big">${title}</h2><p class="lead">${sub||""}</p><button class="btn" data-a="n">Suivant</button>${ON.on?(LOG.length?`<p class="msg">Les réponses s'affichent quand tout le monde a fini.</p>`:""):(LOG.length?`<p class="eyebrow">Les réponses</p>`+logHtml():"")}`,{n:next})}
 
+/* ---------- Bonus et malus, propres à chaque mini-jeu ----------
+   2 bonnes réponses d'affilée : un bonus pour soi. 3 d'affilée : un malus pour un adversaire qui joue encore, puis la série repart.
+   Les effets immédiats passent par une classe sur #app ou par TADD (ajoute des secondes au chrono du jeu en cours) ;
+   les autres attendent dans PEND que le jeu les consomme à la question suivante. */
+const FXN={temps:["⏱️","4 secondes en moins"],swap:["🔀","boutons Vrai et Faux inversés"],flou:["🌫️","écran flou"],envers:["🙃","écran à l'envers"],miroir:["🪞","écran en miroir"],glace:["🧊","gelé 3 secondes"],demi:["⏱️","temps coupé en deux à la prochaine question"],sablier:["⏳","prochaine frise en 20 secondes chrono"],cache:["🙈","un chiffre caché à la prochaine comparaison"],moins:["➖","1 point de moins sur le personnage en cours"],bzgel:["🧊","buzzer bloqué 3 secondes à la prochaine question"]};
+const BON={temps:"3 secondes en plus",b5050:"50/50 à ta prochaine question",fourch:"une fourchette à ta prochaine question",ancien:"l'événement le plus ancien révélé à ta prochaine frise",bouclier:"un bouclier, ta prochaine erreur est pardonnée",plus:"1 point de plus sur ce personnage",plein:"ta prochaine question s'affiche en entier d'un coup"};
+const GFX={chrono:{m:["temps","swap","flou"],b:"temps"},maths:{m:["temps","envers","glace"],b:"temps"},intrus:{m:["demi","miroir"],b:"b5050"},emoji:{m:["demi","flou"],b:"b5050"},chiffre:{m:["demi"],b:"fourch"},frise:{m:["sablier"],b:"ancien"},pm:{m:["cache"],b:"bouclier"},indices:{m:["moins"],b:"plus"},buzz:{m:["bzgel","flou"],b:"plein"}};
+const VIS=["swap","flou","envers","miroir","glace"];
+let SERIE=0,PEND={},TADD=null,malT=0,toastT=0;
+const gfx=()=>GFX[(S.rounds[S.ri]||{}).id];
+function toast(html){const t=document.getElementById("toast");t.innerHTML=html;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),3200)}
+function clearMalus(){clearTimeout(malT);VIS.forEach(k=>app.classList.remove("m-"+k))}
+function applyMalus(k,from){const m=FXN[k];if(!m)return;
+ if(VIS.includes(k)){clearMalus();app.classList.add("m-"+k);malT=setTimeout(clearMalus,k==="glace"?3000:6000)}else if(k==="temps"){if(TADD)TADD(-4)}else PEND[k]=1;
+ beep(220,.3);toast(`${m[0]} Malus de <b>${esc(from)}</b> : ${m[1]}`)}
+function bonus(){const g=gfx();if(!g)return;if(g.b==="temps"){if(TADD)TADD(3)}else PEND[g.b]=1;toast(`🎁 2 d'affilée ! Bonus : ${BON[g.b]}`)}
+function hit(good){if(!ON.on)return;if(!good){SERIE=0;return}SERIE++;if(SERIE===2)return bonus();if(SERIE<3)return;SERIE=0;const st=ON.st,g=gfx();if(!st||!g)return;
+ const c=st.players.filter(p=>p.id!==ON.id&&!st.done.includes(p.id));if(!c.length)return;
+ const to=c[Math.floor(Math.random()*c.length)],k=g.m[Math.floor(Math.random()*g.m.length)];
+ send({t:"mal",m:st.m,ri:st.ri,from:ON.name,to:to.id,k});toast(`${FXN[k][0]} 3 d'affilée ! Malus pour <b>${esc(to.name)}</b> : ${FXN[k][1]}`)}
+
 /* ---------- Mini-jeux ---------- */
-function gChrono(done){const raw=zeros();turns((p,next)=>{let t=45,ok=0,cur;
+function gChrono(done){const raw=zeros();turns((p,next)=>{let t=45,ok=0,cur;TADD=d=>{t+=d};
   const draw=()=>{cur=deck("vf",VF);show(`<div class="timer"><i id="bar" style="width:${t/45*100}%"></i></div><p class="count"><span id="t">${Math.ceil(t)}</span> s · ${ok} bonne${ok>1?"s":""}</p><p class="q">${cur[0]}</p><div class="duo"><button class="btn yes" data-a="v">Vrai</button><button class="btn no" data-a="f">Faux</button></div>`,{v:()=>ans(1),f:()=>ans(0)},true)};
-  const ans=a=>{if(a===cur[1]){ok++;fx(true)}else{t-=3;fx(false);LOG.push({q:cur[0],a:cur[1]?"C'était vrai":"C'était faux",ok:false})}if(t>0)draw()};
+  const ans=a=>{hit(a===cur[1]);if(a===cur[1]){ok++;fx(true)}else{t-=3;fx(false);LOG.push({q:cur[0],a:cur[1]?"C'était vrai":"C'était faux",ok:false})}if(t>0)draw()};
   draw();
   TM.push(setInterval(()=>{t-=.1;const bar=document.getElementById("bar"),tt=document.getElementById("t");if(bar){bar.style.width=Math.max(0,t/45*100)+"%";bar.classList.toggle("low",t<8)}if(tt)tt.textContent=Math.max(0,Math.ceil(t));if(t<=0){stop();raw[p]=ok;recap(ok+" bonne"+(ok>1?"s":"")+" réponse"+(ok>1?"s":""),next)}},100));
  },()=>done({raw}))}
 
 function gPM(done){const raw=zeros();turns((p,fin)=>{let n=0;const play=()=>{const set=deck("pm",PM),pool=shuffle(set.items.slice());let a=pool.pop(),streak=0;
   const end=()=>{raw[p]+=streak;n++;recap(streak+" d'affilée",n<2?play:fin,n<2?"Deuxième série, nouveau thème.":"")};
-  const step=()=>{const bi=pool.findIndex(x=>set.far(a[1],x[1]));if(bi<0||streak>=8)return end();const b=pool.splice(bi,1)[0];
-    const draw=res=>show(`<p class="eyebrow">${set.t} · série de ${streak}</p><div class="prompt">${a[0]}<small>${set.fmt(a[1])}</small></div><p class="vs">contre</p><div class="prompt">${b[0]}<small>${res===undefined?"?":set.fmt(b[1])}</small></div>${res===undefined?`<div class="duo"><button class="btn" data-a="hi">${set.hi}</button><button class="btn" data-a="lo">${set.lo}</button></div>`:`<p class="why">${res?"Bien vu.":"Raté, ton tour s'arrête là."}</p><button class="btn" data-a="n">${res?"Continuer":"Suivant"}</button>`}`,
+  const step=()=>{const bi=pool.findIndex(x=>set.far(a[1],x[1]));if(bi<0||streak>=8)return end();const b=pool.splice(bi,1)[0],hide=PEND.cache?(PEND.cache=0,1):0;
+    const draw=res=>show(`<p class="eyebrow">${set.t} · série de ${streak}</p><div class="prompt">${a[0]}<small>${hide&&res===undefined?"🙈 chiffre caché par un malus":set.fmt(a[1])}</small></div><p class="vs">contre</p><div class="prompt">${b[0]}<small>${res===undefined?"?":set.fmt(b[1])}</small></div>${res===undefined?`<div class="duo"><button class="btn" data-a="hi">${set.hi}</button><button class="btn" data-a="lo">${set.lo}</button></div>`:`<p class="why">${res?"Bien vu.":"Raté, ton tour s'arrête là."}</p><button class="btn" data-a="n">${res?"Continuer":"Suivant"}</button>`}`,
       {hi:()=>ans(b[1]>a[1]),lo:()=>ans(b[1]<a[1]),n:()=>{if(res){a=b;step()}else end()}});
-    const ans=okk=>{fx(okk);LOG.push({q:a[0]+" contre "+b[0],a:a[0]+" : "+set.fmt(a[1])+" · "+b[0]+" : "+set.fmt(b[1]),ok:okk});if(okk){streak++;a=b;step()}else end()};
+    const ans=okk=>{hit(okk);fx(okk);LOG.push({q:a[0]+" contre "+b[0],a:a[0]+" : "+set.fmt(a[1])+" · "+b[0]+" : "+set.fmt(b[1]),ok:okk});if(okk){streak++;a=b;step()}else if(PEND.bouclier){PEND.bouclier=0;toast("🛡️ Bouclier : erreur pardonnée, tu continues");a=b;step()}else end()};
     draw()};
   step()};play()},()=>done({raw}))}
 
 function chiffreOn(done){const raw=zeros();let k=0,tot=0;
  const one=()=>{if(k>=4){raw[ME]=tot;return recap("Terminé",()=>done({raw}))}k++;const q=deck("ch",CHIFFRES);
-  const reveal=v=>{const sc=v===null?0:Math.max(0,Math.round(100*(1-Math.abs(v-q[1])/q[1])));tot+=sc;beep(600,.05);LOG.push({q:q[0],a:"Réponse : "+q[1].toLocaleString("fr-FR")+" "+q[2]+" · toi : "+(v===null?"rien":v.toLocaleString("fr-FR"))+" · précision "+sc+" %",ok:sc>=80});return one();
+  const reveal=v=>{const sc=v===null?0:Math.max(0,Math.round(100*(1-Math.abs(v-q[1])/q[1])));tot+=sc;hit(sc>=80);beep(600,.05);LOG.push({q:q[0],a:"Réponse : "+q[1].toLocaleString("fr-FR")+" "+q[2]+" · toi : "+(v===null?"rien":v.toLocaleString("fr-FR"))+" · précision "+sc+" %",ok:sc>=80});return one();
    show(`<p class="eyebrow">La bonne réponse</p><h2 class="big">${q[1].toLocaleString("fr-FR")} <span style="font-size:.45em">${q[2]}</span></h2><p class="why">${v===null?"Trop tard, pas de réponse.":"Ta réponse : "+v.toLocaleString("fr-FR")+" · précision "+sc+" %"}</p><button class="btn" data-a="n">Continuer</button>`,{n:one})};
   const go=()=>{const v=parseFloat(val("num").replace(/\s/g,"").replace(",","."));if(isNaN(v))return;stop();reveal(v)};
-  show(`<p class="eyebrow">Question ${k}/4 · le plus proche marque le plus</p><div class="timer"><i id="bar"></i></div><p class="q">${q[0]}</p><input id="num" class="field auto" type="text" inputmode="decimal" autocomplete="off" placeholder="Ton chiffre"><button class="btn" data-a="go">Valider</button>`,{go,enter:go});
-  countdown(20,()=>reveal(null))};
+  let sq=20,hint="";if(PEND.demi){PEND.demi=0;sq=10;hint=`<p class="msg">⏱️ Malus : 10 secondes seulement.</p>`}
+  if(PEND.fourch){PEND.fourch=0;const f=x=>Number((q[1]*x).toPrecision(2)).toLocaleString("fr-FR");hint+=`<p class="msg">🎁 Bonus : c'est entre ${f(.7)} et ${f(1.4)}.</p>`}
+  show(`<p class="eyebrow">Question ${k}/4 · le plus proche marque le plus</p><div class="timer"><i id="bar"></i></div><p class="q">${q[0]}</p>${hint}<input id="num" class="field auto" type="text" inputmode="decimal" autocomplete="off" placeholder="Ton chiffre"><button class="btn" data-a="go">Valider</button>`,{go,enter:go});
+  countdown(sq,()=>reveal(null))};
  one()}
 function gChiffre(done){if(ON.on)return chiffreOn(done);const pts=zeros();let k=0;
  const one=()=>{if(k>=3)return done({pts});k++;const q=deck("ch",CHIFFRES),ans=[];
@@ -245,27 +304,27 @@ function gChiffre(done){if(ON.on)return chiffreOn(done);const pts=zeros();let k=
   "Tout le monde répond à la même question, chacun son tour.")};
  one()}
 
-function pickEvents(){const out=[];for(const e of shuffle(FRISE.slice())){if(out.every(o=>Math.abs(o[1]-e[1])>=3))out.push(e);if(out.length===4)break}return out}
+function pickEvents(){const out=[];let g=0;while(out.length<4&&g++<60){const e=deck("fr",FRISE);if(out.every(o=>Math.abs(o[1]-e[1])>=3))out.push(e)}return out}
 function gFrise(done){const raw=zeros();turns((p,next)=>{let k=0;
-  const set=()=>{if(k>=3)return recap(raw[p]+" sur 12",next,"événements à la bonne place");k++;const ev=pickEvents(),sel=[];
-   const draw=()=>show(`<p class="eyebrow">Frise ${k}/3 · touche du plus ancien au plus récent</p><div class="opts">${ev.map((e,i)=>`<button class="opt" data-a="t" data-k="${i}">${sel.includes(i)?`<b class="num">${sel.indexOf(i)+1}</b>`:`<b class="num off"></b>`}<span>${e[0]}</span></button>`).join("")}</div><button class="btn" data-a="v" ${sel.length<4?"disabled":""}>Valider</button>`,
+  const set=()=>{if(k>=3)return recap(raw[p]+" sur 12",next,"événements à la bonne place");k++;const ev=pickEvents(),sel=[],rush=PEND.sablier?(PEND.sablier=0,1):0,old=PEND.ancien?(PEND.ancien=0,ev.reduce((x,y)=>y[1]<x[1]?y:x)):null;let first=true;
+   const draw=()=>show(`<p class="eyebrow">Frise ${k}/3 · touche du plus ancien au plus récent${rush?" · ⏳ 20 secondes":""}</p>${rush?`<div class="timer"><i id="bar"></i></div>`:""}<div class="opts">${ev.map((e,i)=>`<button class="opt" data-a="t" data-k="${i}">${sel.includes(i)?`<b class="num">${sel.indexOf(i)+1}</b>`:`<b class="num off"></b>`}<span>${e[0]}${e===old?` <b class="tagb">🎁 le plus ancien</b>`:""}</span></button>`).join("")}</div><button class="btn" data-a="v" ${sel.length<4?"disabled":""}>Valider</button>`,
     {t:b=>{const i=+b.dataset.k,j=sel.indexOf(i);if(j>=0)sel.splice(j,1);else sel.push(i);draw()},
-     v:()=>{const sorted=ev.slice().sort((a,b)=>a[1]-b[1]);let ok=0;const rows=sorted.map((e,r)=>{const g=ev[sel[r]]===e;if(g)ok++;return `<li class="${g?"good":"bad"}"><b>${e[1]}</b> ${e[0]}</li>`}).join("");raw[p]+=ok;beep(600,.05);LOG.push({q:"Frise "+k+" · "+ok+" sur 4 à la bonne place",a:sorted.map(e=>e[1]+" "+e[0]).join(" → "),ok:ok===4});return set();
-      show(`<p class="eyebrow">Le bon ordre</p><ol class="rev">${rows}</ol><p class="why">${ok} sur 4 à la bonne place</p><button class="btn" data-a="n">Continuer</button>`,{n:set})}});
-   draw()};
+     v:()=>{const sorted=ev.slice().sort((a,b)=>a[1]-b[1]);let ok=0;const rows=sorted.map((e,r)=>{const g=ev[sel[r]]===e;if(g)ok++;return `<li class="${g?"good":"bad"}"><b>${e[1]}</b> ${e[0]}</li>`}).join("");raw[p]+=ok;hit(ok===4);beep(600,.05);LOG.push({q:"Frise "+k+" · "+ok+" sur 4 à la bonne place",a:sorted.map(e=>e[1]+" "+e[0]).join(" → "),ok:ok===4});return set();
+      show(`<p class="eyebrow">Le bon ordre</p><ol class="rev">${rows}</ol><p class="why">${ok} sur 4 à la bonne place</p><button class="btn" data-a="n">Continuer</button>`,{n:set})}},rush&&!first);
+   draw();first=false;if(rush)countdown(20,()=>H.v())};
   set()},()=>done({raw}))}
 
 function gIndices(done){const raw=zeros();turns((p,fin)=>{let n=0;const play=()=>{const it=deck("in",INDICES);let i=0,msg="";const next=()=>{n++;if(n<2)play();else fin()};
-  const adv=()=>{i++;if(i>4){LOG.push({q:"Qui suis-je ?",a:"C'était "+it.n,ok:false});recap("Pas trouvé",next,"Aucun point cette fois.")}else draw()};
-  const guess=()=>{const v=val("guess");if(!v.trim())return;if(match(v,it.a)){raw[p]+=5-i;fx(true);LOG.push({q:"Qui suis-je ?",a:"C'était "+it.n,ok:true});recap("Trouvé !",next,(5-i)+" point"+(5-i>1?"s":"")+" de manche")}else{fx(false);msg="« "+esc(v.trim())+" » : raté.";adv()}};
+  const adv=()=>{i++;if(i>4){hit(false);LOG.push({q:"Qui suis-je ?",a:"C'était "+it.n,ok:false});recap("Pas trouvé",next,"Aucun point cette fois.")}else draw()};
+  const guess=()=>{const v=val("guess");if(!v.trim())return;if(match(v,it.a)){hit(true);const g=Math.max(1,5-i+(PEND.plus||0)-(PEND.moins||0));PEND.plus=PEND.moins=0;raw[p]+=g;fx(true);LOG.push({q:"Qui suis-je ?",a:"C'était "+it.n,ok:true});recap("Trouvé !",next,g+" point"+(g>1?"s":"")+" de manche")}else{hit(false);fx(false);msg="« "+esc(v.trim())+" » : raté.";adv()}};
   const draw=()=>show(`<p class="eyebrow">Qui suis-je ? · ${5-i} point${5-i>1?"s":""} en jeu</p><ol class="clues">${it.c.slice(0,i+1).map(c=>`<li>${c}</li>`).join("")}</ol><p class="msg">${msg}</p><input id="guess" class="field auto" autocomplete="off" placeholder="Ta réponse"><button class="btn" data-a="g">Proposer</button><button class="btn ghost" data-a="s">${i<4?"Indice suivant":"Je donne ma langue au chat"}</button>`,{g:guess,enter:guess,s:()=>{msg="";adv()}});
   draw()};play()},()=>done({raw}))}
 
 function mcq(qs,secs,setRaw,next,sub){let i=0,ok=0;
- const one=()=>{if(i>=qs.length){setRaw(ok);return recap(ok+" sur "+qs.length,next,sub?sub(ok):"")}const q=qs[i++],opts=shuffle(q.opts.map((t,k)=>({t,c:k===0})));
-  const draw=picked=>{const fin=picked!==undefined;show(`<p class="eyebrow">${q.label} · ${i}/${qs.length}</p>${fin?"":`<div class="timer"><i id="bar"></i></div>`}${q.prompt?`<div class="prompt ${q.cls||"emo"}">${q.prompt}</div>`:""}<div class="opts">${opts.map((o,k)=>`<button class="opt ${fin?(o.c?"good":k===picked?"bad":""):""}" data-a="o" data-k="${k}" ${fin?"disabled":""}>${o.t}</button>`).join("")}</div>${fin?`<p class="why">${picked<0?"Trop tard. ":""}${q.why||""}</p><button class="btn" data-a="n">Continuer</button>`:""}`,{o:b=>ans(+b.dataset.k),n:one})};
-  const ans=k=>{stop();const good=k>=0&&opts[k].c;if(good)ok++;beep(600,.05);LOG.push({q:q.log||q.prompt||q.label,a:q.opts[0]+(q.why?" · "+q.why:""),ok:good});one()};
-  draw();countdown(secs,()=>ans(-1))};
+ const one=()=>{if(i>=qs.length){setRaw(ok);return recap(ok+" sur "+qs.length,next,sub?sub(ok):"")}const q=qs[i++],opts=shuffle(q.opts.map((t,k)=>({t,c:k===0})));let sq=secs,tag="";if(PEND.demi){PEND.demi=0;sq=secs/2;tag=" · ⏱️ temps coupé en deux"}if(PEND.b5050){PEND.b5050=0;let n=0;opts.forEach(o=>{if(!o.c&&n<2){o.x=1;n++}});tag+=" · 🎁 50/50"}
+  const draw=picked=>{const fin=picked!==undefined;show(`<p class="eyebrow">${q.label} · ${i}/${qs.length}${tag}</p>${fin?"":`<div class="timer"><i id="bar"></i></div>`}${q.prompt?`<div class="prompt ${q.cls||"emo"}">${q.prompt}</div>`:""}<div class="opts">${opts.map((o,k)=>`<button class="opt ${fin?(o.c?"good":k===picked?"bad":""):""}${o.x?" off":""}" data-a="o" data-k="${k}" ${fin||o.x?"disabled":""}>${o.t}</button>`).join("")}</div>${fin?`<p class="why">${picked<0?"Trop tard. ":""}${q.why||""}</p><button class="btn" data-a="n">Continuer</button>`:""}`,{o:b=>ans(+b.dataset.k),n:one})};
+  const ans=k=>{stop();const good=k>=0&&opts[k].c;hit(good);if(good)ok++;beep(600,.05);LOG.push({q:q.log||q.prompt||q.label,a:q.opts[0]+(q.why?" · "+q.why:""),ok:good});one()};
+  draw();countdown(sq,()=>ans(-1))};
  one()}
 function gIntrus(done){const raw=zeros();turns((p,next)=>{const qs=[1,2,3,4,5,6].map(()=>{const q=deck("it",INTRUS);return{label:"Trouve l'intrus",opts:q[0],why:q[1],log:q[0].slice().sort((x,y)=>x.localeCompare(y,"fr")).join(", ")}});mcq(qs,12,v=>raw[p]=v,next)},()=>done({raw}))}
 function gEmoji(done){const raw=zeros();turns((p,next)=>{const qs=[1,2,3,4,5,6].map(()=>{const q=deck("em",EMOJI);return{label:"Quel film ?",prompt:q[0],opts:q.slice(1)}});mcq(qs,12,v=>raw[p]=v,next)},()=>done({raw}))}
@@ -277,8 +336,8 @@ function mathQ(){const r=(a,b)=>a+Math.floor(rnd()*(b-a+1)),k=r(0,2);let t,v;
  const s=new Set([v]),off=[1,2,3,10];
  while(s.size<4){const x=v+off[r(0,3)]*(rnd()<.5?-1:1);if(x>0)s.add(x)}
  return{t,v,opts:shuffle([...s])}}
-function gMaths(done){const raw=zeros();turns((p,next)=>{let t=45,ok=0,cur;
-  const draw=()=>{cur=mathQ();show(`<div class="timer"><i id="bar" style="width:${t/45*100}%"></i></div><p class="count"><span id="t">${Math.ceil(t)}</span> s · ${ok} juste${ok>1?"s":""}</p><div class="prompt calc">${cur.t}</div><div class="duo">${cur.opts.map(o=>`<button class="btn" data-a="o" data-k="${o}">${o}</button>`).join("")}</div>`,{o:b=>{if(+b.dataset.k===cur.v){ok++;fx(true)}else{t-=3;fx(false)}if(t>0)draw()}},true)};
+function gMaths(done){const raw=zeros();turns((p,next)=>{let t=45,ok=0,cur;TADD=d=>{t+=d};
+  const draw=()=>{cur=mathQ();show(`<div class="timer"><i id="bar" style="width:${t/45*100}%"></i></div><p class="count"><span id="t">${Math.ceil(t)}</span> s · ${ok} juste${ok>1?"s":""}</p><div class="prompt calc">${cur.t}</div><div class="duo">${cur.opts.map(o=>`<button class="btn" data-a="o" data-k="${o}">${o}</button>`).join("")}</div>`,{o:b=>{const g=+b.dataset.k===cur.v;hit(g);if(g){ok++;fx(true)}else{t-=3;fx(false)}if(t>0)draw()}},true)};
   draw();
   TM.push(setInterval(()=>{t-=.1;const bar=document.getElementById("bar"),tt=document.getElementById("t");if(bar){bar.style.width=Math.max(0,t/45*100)+"%";bar.classList.toggle("low",t<8)}if(tt)tt.textContent=Math.max(0,Math.ceil(t));if(t<=0){stop();raw[p]=ok;recap(ok+" calcul"+(ok>1?"s":"")+" juste"+(ok>1?"s":""),next)}},100));
  },()=>done({raw}),"Calculatrice interdite.")}
@@ -297,6 +356,45 @@ function gMenteur(done){const pts=zeros(),nQ=S.players.length<=4?2:1;let k=0;
     "À toi de voter, sans montrer l'écran.")},
   "Écris ton mensonge sans montrer l'écran.")};
  one()}
+
+/* 4 points gagnants : manche en direct. L'hôte tient l'état st.bz (question, qui a la main, points) et le rediffuse ;
+   les joueurs envoient "bz" (buzz) et "ba" (réponse). Questions à 1, 2 ou 3 points, le premier à 4 arrête la manche. */
+const BVAL=[1,2,1,3,2,1,3,2,3,1,2,3,2,3,3],BWIN=4;
+let BZR=null,bzT=0;
+function bzInit(st){clearTimeout(bzT);st.bz=st.games[st.ri]==="buzz"?{n:0,v:0,q:0,ph:"wait",by:"",out:[],sc:{},res:null}:null}
+function bzHost(fn,ms){clearTimeout(bzT);const st=ON.st,key=st.m+":"+st.ri+":"+st.bz.n;bzT=setTimeout(()=>{const s=ON.st;if(ON.on&&ON.host&&s&&s.phase==="play"&&s.bz&&s.m+":"+s.ri+":"+s.bz.n===key)fn()},ms)}
+function bzAsk(){const b=ON.st.bz;b.ph="ask";b.by="";bzHost(bzReveal,(BUZZ[b.q][1].split(" ").length*.3+14)*1000);pushState()}
+function bzNext(){const st=ON.st,b=st.bz;if(b.n>=BVAL.length||st.players.some(p=>(b.sc[p.id]||0)>=BWIN))return bzEnd();
+ const v=BVAL[b.n];b.n++;b.v=v;b.q=BUZZ.indexOf(deck("bz"+v,BUZZ.filter(x=>x[0]===v)));b.out=[];b.res=null;bzAsk()}
+function bzReveal(){const b=ON.st.bz;b.ph="rev";b.by="";bzHost(bzNext,5500);pushState()}
+function bzJudge(a){const st=ON.st,b=st.bz,q=BUZZ[b.q],ok=match(a,q.slice(2));b.res={id:b.by,ok:ok?1:0,a};
+ if(ok){b.sc[b.by]=(b.sc[b.by]||0)+b.v;return bzReveal()}
+ b.out.push(b.by);if(st.players.every(p=>b.out.includes(p.id)))return bzReveal();bzAsk()}
+function bzEnd(){const st=ON.st;clearTimeout(bzT);st.players.forEach(p=>ON.raws[p.id]=st.bz.sc[p.id]||0);for(const k in USED)ON.used[k]=USED[k];toScore()}
+function bzMsg(d){const st=ON.st,b=st.bz;if(!b||d.n!==b.n)return;
+ if(d.t==="bz"){if(b.ph!=="ask"||b.out.includes(d.id))return;b.ph="ans";b.by=d.id;bzHost(()=>bzJudge(""),16000);pushState()}
+ else if(b.ph==="ans"&&b.by===d.id)bzJudge(String(d.a||"").slice(0,40))}
+function gBuzz(){LOG=[];let key="",qn=0,shown=0,gel=0,full=0,lastR="",sent=0;const my=ON.id;
+ const nm=id=>{const i=ON.st.players.findIndex(p=>p.id===id);return i<0?"?":pname(i)};
+ const say=d=>{const st=ON.st;d=Object.assign({m:st.m,ri:st.ri,n:st.bz.n,id:my},d);if(ON.host)onMsg(d);else send(d)};
+ BZR=st=>{const b=st.bz;if(!b)return;const k=[b.n,b.ph,b.by,b.out.join(),b.res?b.res.id+b.res.ok:""].join("|");if(k===key)return;key=k;
+  const q=BUZZ[b.q]||[0,"","?"],words=q[1].split(" "),r=b.res,me=b.by===my,out=b.out.includes(my);
+  if(b.n!==qn){qn=b.n;sent=0;full=PEND.plein?(PEND.plein=0,1):0;shown=full?words.length:0;gel=PEND.bzgel?(PEND.bzgel=0,Date.now()+3000):0}
+  const rk=r?b.n+"|"+r.id+"|"+r.ok+"|"+b.out.length:"";if(rk&&rk!==lastR){lastR=rk;if(r.id===my){hit(!!r.ok);fx(!!r.ok)}}
+  const sc=`<div class="bzs">${st.players.map((p,i)=>`<span>${pname(i)} <b>${b.sc[p.id]||0}</b></span>`).join("")}<span>· premier à ${BWIN}</span></div>`;
+  const head=`<p class="eyebrow">Question ${b.n} · ${b.v} point${b.v>1?"s":""}${full?" · 🎁 question entière":""}</p>${sc}`;
+  const txt=()=>esc(words.slice(0,shown).join(" "))+(shown<words.length?" …":"");
+  const miss=r&&!r.ok?`${nm(r.id)} s'est trompé${r.a?" (« "+esc(r.a)+" »)":" (pas de réponse)"}. `:"";
+  if(b.ph==="wait")return show(`<div class="emo">🔔</div><h2 class="big">4 points gagnants</h2><p class="rule">La question s'écrit petit à petit. Buzze dès que tu sais, puis écris ta réponse. Si tu te trompes, tu es hors jeu pour cette question et la main passe. Questions à 1, 2 ou 3 points : le premier à ${BWIN} points arrête la manche.</p>${ON.host?`<button class="btn" data-a="go">Lancer la première question</button>`:`<p class="msg">L'hôte lance la première question.</p>`}`,{go:b=>{b.disabled=true;if(ON.st.bz.n===0)bzNext()}});
+  if(b.ph==="ask"){show(`${head}<p class="q" id="bzq">${txt()}</p><p class="msg">${miss}${out?"Tu es hors jeu pour cette question.":miss?"La main passe.":""}</p><button class="btn bz" id="bzb" data-a="bz" ${out||Date.now()<gel?"disabled":""}>${out?"Hors jeu":Date.now()<gel?"🧊 Bloqué":"BUZZ"}</button>`,{bz:x=>{x.disabled=true;beep(700,.15);say({t:"bz"})}});
+   TM.push(setInterval(()=>{if(shown<words.length){shown++;const e=document.getElementById("bzq");if(e)e.innerHTML=txt()}if(gel&&Date.now()>=gel){gel=0;const x=document.getElementById("bzb");if(x&&!out){x.disabled=false;x.textContent="BUZZ"}}},300));return}
+  if(b.ph==="ans"){beep(700,.15);if(!me)return show(`${head}<p class="q">${txt()}</p><div class="emo">🔔</div><p class="lead">${nm(b.by)} a buzzé et répond…</p>`);
+   const go=()=>{if(sent===b.n+"|"+b.out.length)return;sent=b.n+"|"+b.out.length;stop();say({t:"ba",a:val("bza").trim()})};
+   show(`${head}<div class="timer"><i id="bar"></i></div><p class="q">${txt()}</p><input id="bza" class="field auto" autocomplete="off" maxlength="40" placeholder="Ta réponse"><button class="btn" data-a="go">Valider</button>`,{go,enter:go});return countdown(12,go)}
+  if(b.ph==="rev"){const won=r&&r.ok,end=st.players.find(p=>(b.sc[p.id]||0)>=BWIN);
+   LOG.push({q:esc(q[1]),a:esc(q[2])+(won?" · trouvé par "+nm(r.id):" · personne n'a trouvé"),ok:!!(won&&r.id===my)});
+   show(`${head}<p class="q">${esc(q[1])}</p><p class="eyebrow">La réponse</p><h2 class="big">${esc(q[2])}</h2><p class="why">${won?`${nm(r.id)} marque ${b.v} point${b.v>1?"s":""}.`:miss+"Personne ne marque."}</p><p class="msg">${end?`🏆 ${nm(end.id)} atteint ${BWIN} points, fin de la manche.`:"Question suivante dans un instant…"}</p>`)}};
+ BZR(ON.st)}
 
 function gBombe(done){const pts=zeros(),n=S.players.length;let h=S.ri%n,b=0;
  const bomb=()=>{if(b>=3)return done({pts});b++;const th=deck("bo",BOMBE);
@@ -317,32 +415,33 @@ const GAMES=[
  {id:"intrus",n:"L'intrus",e:"🧐",r:"Quatre propositions, une seule n'a rien à faire là. 12 secondes par question.",f:gIntrus},
  {id:"emoji",n:"Ciné émoji",e:"🎬",r:"Retrouve le film caché derrière les émojis. 12 secondes par film.",f:gEmoji},
  {id:"maths",n:"Contrôle de maths",e:"🧮",r:"Des calculs tout simples, mais 45 secondes seulement. Le plus rapide gagne, chaque erreur coûte 3 secondes.",f:gMaths},
+ {id:"buzz",n:"4 points gagnants",e:"🔔",r:"Buzze le premier et réponds juste. Questions à 1, 2 ou 3 points, le premier à 4 points arrête la manche.",f:gBuzz,live:1},
  {id:"menteur",n:"Le menteur",e:"🤥",r:"Invente une fausse réponse crédible. Tu marques si tu trouves la vraie, ou si quelqu'un tombe dans ton piège.",f:gMenteur},
  {id:"bombe",n:"La bombe",e:"💣",r:"Donne une réponse à voix haute puis passe le téléphone. Interdit de répéter. Celui qui tient la bombe quand elle explose perd.",f:gBombe}];
 
 /* ---------- Partie ---------- */
 function board(gain){const idx=S.players.map((_,p)=>p).sort((a,b)=>S.scores[b]-S.scores[a]);
  return `<ol class="board">${idx.map((p,r)=>`<li class="${r===0&&S.scores[p]>0?"first":""}">${ON.on&&S.avs?`<img class="ava" src="img/p-${avOf(S.avs[p])}.png" alt="">`:`<i class="dot" style="background:${col(p)}"></i>`}<span class="n">${esc(S.players[p])}</span>${gain?`<span class="g">+${gain[p]}</span>`:""}<span class="t">${S.scores[p]}</span></li>`).join("")}</ol>`}
-function intro(){const g=S.rounds[S.ri];app.classList.remove("top");show(`<p class="eyebrow">Manche ${S.ri+1} sur ${S.rounds.length}</p><img class="art" src="img/${g.id}.jpg" alt=""><h2 class="big">${g.n}</h2><p class="rule">${g.r}</p><button class="btn" data-a="go">C'est parti</button>`,{go:()=>g.f(res=>ON.on?finishOn(res):roundEnd(res.pts||ranked(res.raw)))})}
+function intro(){const g=S.rounds[S.ri];app.classList.remove("top");if(g.live)return g.f();show(`<p class="eyebrow">Manche ${S.ri+1} sur ${S.rounds.length}</p><img class="art" src="img/${g.id}.jpg" alt=""><h2 class="big">${g.n}</h2><p class="rule">${g.r}</p><button class="btn" data-a="go">C'est parti</button>`,{go:()=>g.f(res=>ON.on?finishOn(res):roundEnd(res.pts||ranked(res.raw)))})}
 function roundEnd(pts){pts.forEach((v,p)=>S.scores[p]+=v);const last=S.ri>=S.rounds.length-1;confetti(40);
  show(`<p class="eyebrow">Fin de la manche ${S.ri+1} · ${S.rounds[S.ri].n}</p><h2>Le classement</h2>${board(pts)}<button class="btn" data-a="n">${last?"Voir le podium":"Manche suivante"}</button>`,{n:()=>{if(last)return final();S.ri++;intro()}})}
 function final(){const best=Math.max(...S.scores),win=S.players.map((_,p)=>p).filter(p=>S.scores[p]===best);quitBtn.hidden=true;fx(true);confetti(220);
  show(`<img class="art" src="img/accueil.jpg" alt=""><p class="eyebrow">${win.length>1?"Égalité au sommet":"Victoire de"}</p><h2 class="big">${win.map(pname).join(" et ")}</h2>${board()}<button class="btn" data-a="re">Rejouer</button><button class="btn ghost" data-a="home">Changer les joueurs</button>`,{re:startMatch,home:localSetup})}
-function startMatch(){S.scores=zeros();S.rounds=shuffle(GAMES.filter(g=>S.on[g.id]));S.ri=0;quitBtn.hidden=false;intro()}
+function startMatch(){S.scores=zeros();S.rounds=shuffle(GAMES.filter(g=>S.on[g.id]&&!g.live));S.ri=0;quitBtn.hidden=false;intro()}
 
 let quitArmed=0;
 quitBtn.addEventListener("click",()=>{if(Date.now()-quitArmed<3000){quitBtn.textContent="Quitter";quitArmed=0;leave()}else{quitArmed=Date.now();quitBtn.textContent="Sûr ? Retouche pour quitter";setTimeout(()=>{quitBtn.textContent="Quitter"},3000)}});
 
 function save(){try{localStorage.setItem("qm",JSON.stringify({p:S.players,on:S.on}))}catch(e){}}
 /* ---------- En ligne : l'hôte fait autorité et rediffuse l'état du salon ---------- */
-const ON={on:false,host:false,code:"",id:"",name:"",cli:null,st:null,seen:"",round:"",fin:false,rawMsg:null,raws:{},key:"",iv:0};
+const ON={on:false,host:false,code:"",id:"",name:"",cli:null,st:null,seen:"",round:"",fin:false,rawMsg:null,raws:{},used:{},key:"",iv:0};
 try{ON.id=localStorage.getItem("qmid")||"";ON.name=localStorage.getItem("qmn")||""}catch(e){}
 if(!ON.id){ON.id=Math.random().toString(36).slice(2,10);try{localStorage.setItem("qmid",ON.id)}catch(e){}}
-const ONLINE_IDS=["chrono","maths","pm","intrus","emoji","frise","chiffre","indices"];
+const ONLINE_IDS=["chrono","maths","pm","intrus","emoji","frise","chiffre","indices","buzz"];
 const AV=[{id:"roux",n:"Chat roux"},{id:"gris",n:"Chat gris"},{id:"fonce",n:"Chat gris foncé"},{id:"ara",n:"Ara"},{id:"perruche",n:"Perruche"}];
 const avOf=v=>AV.some(a=>a.id===v)?v:"roux";
 ON.av="roux";try{ON.av=avOf(localStorage.getItem("qmav"))}catch(e){}
-const topic=()=>"quizmelee/v1/"+ON.code;
+const topic=()=>"quizmelee/v2/"+ON.code;
 const send=d=>{if(ON.cli&&ON.cli.connected)ON.cli.publish(topic(),JSON.stringify(d))};
 function connect(cb){if(typeof mqtt==="undefined")return cb("Le mode en ligne ne se charge pas ici.");let first=true;const once=e=>{if(first){first=false;cb(e)}};
  const c=mqtt.connect("wss://broker.emqx.io:8084/mqtt",{clientId:"qm_"+ON.id+"_"+Date.now().toString(36),keepalive:30,reconnectPeriod:2000,connectTimeout:8000});ON.cli=c;
@@ -356,22 +455,24 @@ function tickOn(){if(!ON.on)return;const st=ON.st;if(ON.host){if(st)send(st);ret
  else if(ON.fin&&st.phase==="play"&&ON.rawMsg&&!st.done.includes(ON.id))send(ON.rawMsg)}
 function pushState(){send(ON.st);applyState(ON.st)}
 function onMsg(d){const st=ON.st;
+ if(d.t==="mal"){if(st&&d.to===ON.id&&st.phase==="play"&&d.m===st.m&&d.ri===st.ri&&!ON.fin)applyMalus(d.k,String(d.from||"").slice(0,14));return}
  if(ON.host){if(!st)return;
   if(d.t==="join"&&st.phase==="lobby"){const p=st.players.find(x=>x.id===d.id),name=String(d.name||"").slice(0,14)||"Joueur",av=avOf(d.av);if(p){if(p.name===name&&p.av===av)return;p.name=name;p.av=av}else{if(st.players.length>=8)return;st.players.push({id:String(d.id),name,av})}pushState()}
-  else if(d.t==="raw"&&st.phase==="play"&&d.m===st.m&&d.ri===st.ri&&st.players.some(p=>p.id===d.id)&&!(d.id in ON.raws)){ON.raws[d.id]=+d.v||0;st.done=Object.keys(ON.raws);if(st.players.every(p=>p.id in ON.raws))toScore();else pushState()}
+  else if((d.t==="bz"||d.t==="ba")&&st.phase==="play"&&d.m===st.m&&d.ri===st.ri&&st.players.some(p=>p.id===d.id))bzMsg(d);
+  else if(d.t==="raw"&&st.phase==="play"&&!st.bz&&d.m===st.m&&d.ri===st.ri&&st.players.some(p=>p.id===d.id)&&!(d.id in ON.raws)){ON.raws[d.id]=+d.v||0;for(const k in d.u||{})ON.used[k]=Math.max(ON.used[k]||0,Math.min(400,+d.u[k]||0));st.done=Object.keys(ON.raws);if(st.players.every(p=>p.id in ON.raws))toScore();else pushState()}
  }else if(d.t==="state"&&Array.isArray(d.players)&&Array.isArray(d.done)){ON.st=d;applyState(d)}}
-function toScore(){const st=ON.st,pts=ranked(st.players.map(p=>ON.raws[p.id]||0));st.pts=pts;st.scores=st.scores.map((v,i)=>v+pts[i]);st.phase="score";pushState()}
-function hostNext(){const st=ON.st;if(st.ri>=st.games.length-1)st.phase="final";else{st.ri++;st.phase="play";st.done=[];ON.raws={}}pushState()}
-function hostStart(){const st=ON.st;st.m++;st.games=shuffle(ONLINE_IDS.slice());st.seed=Math.floor(Math.random()*1e9);st.scores=st.players.map(()=>0);st.pts=[];st.ri=0;st.done=[];ON.raws={};st.phase="play";pushState()}
+function toScore(){const st=ON.st;for(const k in ON.used)st.cur[k]=(st.cur[k]||0)+ON.used[k];ON.used={};try{localStorage.setItem("qmcur",JSON.stringify({ps:st.ps,cur:st.cur}))}catch(e){}const pts=ranked(st.players.map(p=>ON.raws[p.id]||0));st.pts=pts;st.scores=st.scores.map((v,i)=>v+pts[i]);st.phase="score";pushState()}
+function hostNext(){const st=ON.st;if(st.ri>=st.games.length-1)st.phase="final";else{st.ri++;st.phase="play";st.done=[];ON.raws={};ON.used={};bzInit(st)}pushState()}
+function hostStart(){const st=ON.st;let sv={};try{sv=JSON.parse(localStorage.getItem("qmcur"))||{}}catch(e){}st.ps=+sv.ps||1+Math.floor(Math.random()*1e9);st.cur=sv.cur&&typeof sv.cur==="object"?sv.cur:{};ON.used={};st.m++;st.games=shuffle(ONLINE_IDS.filter(id=>id!=="buzz"||BUZZ.length));st.seed=Math.floor(Math.random()*1e9);st.scores=st.players.map(()=>0);st.pts=[];st.ri=0;st.done=[];ON.raws={};st.phase="play";bzInit(st);pushState()}
 function applyState(st){const me=st.players.findIndex(p=>p.id===ON.id);quitBtn.hidden=false;
  if(st.phase==="lobby"){ON.round=ON.seen="";return lobby(st,me)}
  if(me<0){if(ON.key!=="out"){ON.key="out";app.classList.remove("top");show(`<p class="eyebrow">Salon ${esc(ON.code)}</p><h2>Partie déjà lancée</h2><p class="lead">Reste sur cette page, tu entreras à la prochaine partie.</p>`)}return}
  ME=me;S.players=st.players.map(p=>String(p.name));S.avs=st.players.map(p=>avOf(p.av));S.scores=st.scores.slice();S.rounds=st.games.map(id=>GAMES.find(g=>g.id===id)).filter(Boolean);S.ri=st.ri;
  const k=st.m+":"+st.ri;
- if(st.phase==="play"){if(ON.round!==k){ON.round=k;ON.key="";ON.fin=st.done.includes(ON.id);if(!ON.fin){for(const x in DK)delete DK[x];rnd=seeded(st.seed+st.ri*7919);return intro()}}if(ON.fin)waiting(st)}
- else if(ON.seen!==k+st.phase){ON.seen=k+st.phase;ON.key="";stop();app.classList.remove("top");if(st.phase==="final")finalOn(st);else scoreOn(st)}}
+ if(st.phase==="play"){if(ON.round!==k){ON.round=k;ON.key="";ON.fin=st.done.includes(ON.id);if(!ON.fin){for(const x in DK)delete DK[x];CUR=Object.assign({},st.cur);USED={};PS=st.ps||1;SERIE=0;PEND={};TADD=null;BZR=null;clearMalus();rnd=seeded(st.seed+st.ri*7919);return intro()}}if(ON.fin)waiting(st);else if(BZR)BZR(st)}
+ else if(ON.seen!==k+st.phase){ON.seen=k+st.phase;ON.key="";stop();clearMalus();app.classList.remove("top");if(st.phase==="final")finalOn(st);else scoreOn(st)}}
 function lobby(st,me){const k="L"+JSON.stringify(st.players)+me;if(ON.key===k)return;ON.key=k;app.classList.add("top");const link=location.origin+location.pathname+"#"+ON.code,n=st.players.length;
- show(`<p class="eyebrow">Code du salon</p><div class="code">${esc(ON.code)}</div><p class="lead">Envoie ce lien à tes potes. Ils écrivent leur prénom et apparaissent ici.</p><div class="link" id="lk">${esc(link)}</div><button class="btn ghost" data-a="cp">Copier le lien</button><p class="eyebrow">${n} joueur${n>1?"s":""} dans le salon</p><ol class="board">${st.players.map((p,i)=>`<li><img class="ava" src="img/p-${avOf(p.av)}.png" alt=""><span class="n">${esc(p.name)}${i===me?" (toi)":""}</span>${p.id===st.h?`<span class="g">hôte</span>`:""}</li>`).join("")}</ol>${me<0?`<p class="msg">Connexion au salon…</p>`:ON.host?`<button class="btn" data-a="go" ${n<2?"disabled":""}>${n<2?"En attente d'un joueur":"Lancer la partie"}</button>`:`<p class="msg">L'hôte lance la partie quand tout le monde est là.</p>`}`,
+ show(`<p class="eyebrow">Code du salon</p><div class="code">${esc(ON.code)}</div><p class="lead">Envoie ce lien à tes potes. Ils écrivent leur prénom et apparaissent ici.</p><div class="link" id="lk">${esc(link)}</div><button class="btn ghost" data-a="cp">Copier le lien</button><p class="eyebrow">${n} joueur${n>1?"s":""} dans le salon</p><ol class="board">${st.players.map((p,i)=>`<li><img class="ava" src="img/p-${avOf(p.av)}.png" alt=""><span class="n">${esc(p.name)}${i===me?" (toi)":""}</span>${p.id===st.h?`<span class="g">hôte</span>`:""}</li>`).join("")}</ol>${me<0?`<p class="msg">Connexion au salon…</p>`:ON.host?`<button class="btn" data-a="go" ${n<2?"disabled":""}>${n<2?"En attente d'un joueur":"Lancer la partie"}</button>`:`<p class="msg">L'hôte lance la partie quand tout le monde est là.</p>`}<p class="lead">🎁 2 bonnes réponses d'affilée : un bonus pour toi.<br>⚡ 3 d'affilée : un malus pour un adversaire.</p>`,
  {go:hostStart,cp:b=>{const sel=()=>{const r=document.createRange();r.selectNodeContents(document.getElementById("lk"));const s=getSelection();s.removeAllRanges();s.addRange(r)};try{navigator.clipboard.writeText(link).then(()=>{b.textContent="Lien copié"},sel)}catch(e){sel()}}})}
 function waiting(st){const k="W"+st.done.join();if(ON.key===k)return;ON.key=k;
  show(`<p class="eyebrow">Manche ${st.ri+1} · terminé pour toi</p><h2>On attend les autres</h2><ol class="board">${st.players.map((p,i)=>`<li><img class="ava" src="img/p-${avOf(p.av)}.png" alt=""><span class="n">${esc(p.name)}</span><span class="g">${st.done.includes(p.id)||p.id===ON.id?"terminé":"joue encore"}</span></li>`).join("")}</ol>${ON.host?`<button class="btn ghost" data-a="sk">Ne pas attendre les retardataires</button>`:""}`,{sk:toScore})}
@@ -379,7 +480,7 @@ function scoreOn(st){const last=st.ri>=st.games.length-1,g=S.rounds[st.ri];confe
  show(`<p class="eyebrow">Fin de la manche ${st.ri+1}${g?" · "+g.n:""}</p><h2>Le classement</h2>${board(st.pts)}${ON.host?`<button class="btn" data-a="n">${last?"Voir le podium":"Manche suivante"}</button>`:`<p class="msg">L'hôte lance la suite.</p>`}${LOG.length?`<p class="eyebrow">Les réponses de la manche</p>`+logHtml():""}`,{n:hostNext})}
 function finalOn(st){const best=Math.max(...S.scores),win=S.players.map((_,p)=>p).filter(p=>S.scores[p]===best);fx(true);confetti(220);
  show(`<img class="cat" src="img/p-${avOf(S.avs[win[0]])}.png" alt=""><p class="eyebrow">${win.length>1?"Égalité au sommet":"Victoire de"}</p><h2 class="big">${win.map(pname).join(" et ")}</h2>${board()}${ON.host?`<button class="btn" data-a="re">Rejouer</button>`:`<p class="msg">L'hôte peut relancer une partie.</p>`}`,{re:()=>{ON.st.phase="lobby";pushState()}})}
-function finishOn(res){const st=ON.st,d={t:"raw",m:st.m,ri:st.ri,id:ON.id,v:res.raw?res.raw[ME]||0:0};ON.fin=true;ON.rawMsg=d;ON.key="";if(ON.host)onMsg(d);else{send(d);waiting(st)}}
+function finishOn(res){const st=ON.st,d={t:"raw",m:st.m,ri:st.ri,id:ON.id,v:res.raw?res.raw[ME]||0:0,u:USED};ON.fin=true;clearMalus();TADD=null;ON.rawMsg=d;ON.key="";if(ON.host)onMsg(d);else{send(d);waiting(st)}}
 function goOnline(host){const name=val("me").trim().slice(0,14),code=host?Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random()*24)]).join(""):val("code").trim().toUpperCase();
  if(!name)return home("Écris ton prénom d'abord.");if(!/^[A-Z]{4}$/.test(code))return home("Le code du salon fait 4 lettres.");
  try{localStorage.setItem("qmn",name)}catch(e){}
@@ -388,7 +489,7 @@ function goOnline(host){const name=val("me").trim().slice(0,14),code=host?Array.
  connect(err=>{if(err){leave(err);return}
   if(host){ON.st={t:"state",h:ON.id,m:0,phase:"lobby",ri:0,players:[{id:ON.id,name,av:ON.av}],games:[],seed:0,pts:[],scores:[],done:[]};pushState()}
   else{send({t:"join",id:ON.id,name,av:ON.av});setTimeout(()=>{if(ON.on&&ON.code===code&&!ON.st)leave("Salon "+code+" introuvable. Vérifie le code, ou demande à l'hôte de rester sur la page.")},9000)}})}
-function leave(msg){if(ON.cli){try{ON.cli.end(true)}catch(e){}}clearInterval(ON.iv);ON.cli=null;ON.on=false;ON.host=false;ON.st=null;rnd=Math.random;home(typeof msg==="string"?msg:"")}
+function leave(msg){clearMalus();clearTimeout(bzT);BZR=null;if(ON.cli){try{ON.cli.end(true)}catch(e){}}clearInterval(ON.iv);ON.cli=null;ON.on=false;ON.host=false;ON.st=null;rnd=Math.random;home(typeof msg==="string"?msg:"")}
 
 function home(msg){stop();quitBtn.hidden=true;app.classList.add("top");const h=(location.hash||"").slice(1).toUpperCase(),code=/^[A-Z]{4}$/.test(h)?h:"";
  show(`<div class="hero"><h1>Quiz <em>Mêlée</em></h1><img class="cat" id="hero" src="img/p-${ON.av}.png" alt="Ton personnage qui danse"></div><p class="lead">Des mini-jeux de culture et de rapidité, à jouer entre potes.</p>
@@ -399,7 +500,7 @@ function localSetup(){stop();quitBtn.hidden=true;app.classList.add("top");let ms
  const read=()=>{S.players=S.players.map((v,i)=>{const el=document.getElementById("p"+i);return el?el.value:v})};
  const draw=()=>{const nOn=GAMES.filter(g=>S.on[g.id]).length;show(`<div class="hero"><h1>Quiz <em>Mêlée</em></h1><img class="art sm" src="img/accueil.jpg" alt=""></div><p class="lead">Un seul téléphone qui tourne, ${nOn} mini-jeu${nOn>1?"x":""}, et on voit qui a la plus grosse culture.</p>
   <p class="eyebrow">Les joueurs</p><div class="stack">${S.players.map((v,i)=>`<div class="row"><i class="dot" style="background:${col(i)}"></i><input id="p${i}" class="field" maxlength="14" autocomplete="off" placeholder="Prénom" value="${esc(v)}">${S.players.length>2?`<button class="x" data-a="rm" data-k="${i}" aria-label="Retirer ce joueur">×</button>`:""}</div>`).join("")}${S.players.length<8?`<button class="btn ghost" data-a="add">Ajouter un joueur</button>`:""}</div>
-  <p class="eyebrow">Les manches · touche pour retirer</p><div class="chips">${GAMES.map(g=>`<button class="chip" data-a="tg" data-k="${g.id}" aria-pressed="${!!S.on[g.id]}">${g.e} ${g.n}</button>`).join("")}</div>
+  <p class="eyebrow">Les manches · touche pour retirer</p><div class="chips">${GAMES.filter(g=>!g.live).map(g=>`<button class="chip" data-a="tg" data-k="${g.id}" aria-pressed="${!!S.on[g.id]}">${g.e} ${g.n}</button>`).join("")}</div>
   <p class="msg">${msg}</p><button class="btn" data-a="go">Lancer la partie</button><button class="btn ghost" data-a="back">Retour</button>`,
   {back:()=>home(),add:()=>{read();S.players.push("");draw();const el=document.getElementById("p"+(S.players.length-1));if(el)el.focus()},
    rm:b=>{read();S.players.splice(+b.dataset.k,1);draw()},
