@@ -92,6 +92,11 @@ p{margin:0}
 .av{border:0;background:var(--bg-deep);border-radius:16px;padding:5px;aspect-ratio:1;cursor:pointer;min-width:0}
 .av img{width:100%;height:100%;object-fit:contain;display:block}
 .av[aria-pressed="true"]{background:var(--sun);box-shadow:0 4px 0 #b98f00}
+.crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+.crew figure{margin:0;background:var(--bg-deep);border-radius:16px;padding:12px 6px 10px;text-align:center;font-weight:800;line-height:1.2;overflow-wrap:anywhere;animation:rise .45s cubic-bezier(.2,.9,.3,1.25) both}
+.crew figure.me{box-shadow:inset 0 0 0 3px var(--sun)}
+.crew img{display:block;margin:0 auto 6px;width:86px;height:86px;object-fit:contain;transform-origin:50% 100%;animation:dance .9s ease-in-out infinite;filter:drop-shadow(0 5px 0 rgba(0,0,0,.25))}
+.crew small{display:block;color:var(--good);font-size:13px}
 .ava{width:40px;height:40px;object-fit:contain;flex:none;margin-block:-6px}
 .cat{width:132px;flex:none;transform-origin:50% 100%;animation:dance .9s ease-in-out infinite;filter:drop-shadow(0 8px 0 rgba(0,0,0,.25))}
 @keyframes dance{0%,100%{transform:rotate(-11deg) scale(1,1)}25%{transform:rotate(0) translateY(-16px) scale(.95,1.06)}50%{transform:rotate(11deg) scale(1.05,.95)}75%{transform:rotate(0) translateY(-16px) scale(.95,1.06)}}
@@ -259,8 +264,8 @@ function recap(title,next,sub){show(`<p class="eyebrow">Tour terminé</p><h2 cla
    2 bonnes réponses d'affilée : un bonus pour soi. 3 d'affilée : un malus pour un adversaire qui joue encore, puis la série repart.
    Les effets immédiats passent par une classe sur #app ou par TADD (ajoute des secondes au chrono du jeu en cours) ;
    les autres attendent dans PEND que le jeu les consomme à la question suivante. */
-const FXN={temps:["⏱️","4 secondes en moins"],swap:["🔀","boutons Vrai et Faux inversés"],flou:["🌫️","écran flou"],balade:["🏃","les boutons Vrai et Faux se promènent"],envers:["🙃","écran à l'envers"],miroir:["🪞","écran en miroir"],glace:["🧊","gelé 3 secondes"],demi:["⏱️","temps coupé en deux à la prochaine question"],sablier:["⏳","prochaine frise en 20 secondes chrono"],cache:["🙈","un chiffre caché à la prochaine comparaison"],moins:["➖","1 point de moins sur le personnage en cours"],bzgel:["🧊","buzzer bloqué 3 secondes à la prochaine question"]};
-const BON={temps:"3 secondes en plus",b5050:"50/50 à ta prochaine question",fourch:"une fourchette à ta prochaine question",ancien:"l'événement le plus ancien révélé à ta prochaine frise",bouclier:"un bouclier, ta prochaine erreur est pardonnée",plus:"1 point de plus sur ce personnage",plein:"ta prochaine question s'affiche en entier d'un coup"};
+const FXN={temps:["⏱️","4 secondes en moins"],swap:["🔀","boutons Vrai et Faux inversés"],flou:["🌫️","écran flou"],balade:["🏃","les boutons Vrai et Faux se promènent"],envers:["🙃","écran à l'envers"],miroir:["🪞","écran en miroir"],glace:["🧊","gelé 3 secondes"],demi:["⏱️","temps coupé en deux à la prochaine question"],sablier:["⏳","prochaine frise en 20 secondes chrono"],cache:["🙈","un chiffre caché à la prochaine comparaison"],moins:["➖","3 points de moins sur le personnage en cours"],bzgel:["🧊","buzzer bloqué 3 secondes à la prochaine question"]};
+const BON={temps:"3 secondes en plus",b5050:"50/50 à ta prochaine question",fourch:"une fourchette à ta prochaine question",ancien:"l'événement le plus ancien révélé à ta prochaine frise",bouclier:"un bouclier, ta prochaine erreur est pardonnée",plus:"3 points de plus sur ce personnage",plein:"ta prochaine question s'affiche en entier d'un coup"};
 const GFX={chrono:{m:["temps","swap","balade"],b:"temps"},maths:{m:[],b:"temps"},intrus:{m:["demi","miroir"],b:"b5050"},emoji:{m:["demi","flou"],b:"b5050"},chiffre:{m:["demi"],b:"fourch"},frise:{m:["sablier"],b:"ancien"},pm:{m:["cache"],b:"bouclier"},indices:{m:["moins"],b:"plus"},buzz:{m:["bzgel","flou"],b:"plein"}};
 const VIS=["swap","flou","balade","envers","miroir","glace"];
 let SERIE=0,PEND={},TADD=null,malT=0,toastT=0;
@@ -324,11 +329,18 @@ function gFrise(done){const raw=zeros();turns((p,next)=>{let k=0;
    draw();first=false;if(rush)countdown(20,()=>H.v())};
   set()},()=>done({raw}))}
 
-function gIndices(done){const raw=zeros();turns((p,fin)=>{let n=0;const play=()=>{const it=deck("in",INDICES);let i=0,msg="";const next=()=>{n++;if(n<2)play();else fin()};
-  const adv=()=>{i++;if(i>4){hit(false);LOG.push({q:"Qui suis-je ?",a:"C'était "+it.n,ok:false});recap("Pas trouvé",next,"Aucun point cette fois.")}else draw()};
-  const guess=()=>{const v=val("guess");if(!v.trim())return;if(match(v,it.a)){hit(true);const g=Math.max(1,5-i+(PEND.plus||0)-(PEND.moins||0));PEND.plus=PEND.moins=0;raw[p]+=g;fx(true);LOG.push({q:"Qui suis-je ?",a:"C'était "+it.n,ok:true});recap("Trouvé !",next,g+" point"+(g>1?"s":"")+" de manche")}else{hit(false);fx(false);msg="« "+esc(v.trim())+" » : raté.";adv()}};
-  const draw=()=>show(`<p class="eyebrow">Qui suis-je ? · ${5-i} point${5-i>1?"s":""} en jeu</p><ol class="clues">${it.c.slice(0,i+1).map(c=>`<li>${c}</li>`).join("")}</ol><p class="msg">${msg}</p><input id="guess" class="field auto" autocomplete="off" placeholder="Ta réponse"><button class="btn" data-a="g">Proposer</button><button class="btn ghost" data-a="s">${i<4?"Indice suivant":"Je donne ma langue au chat"}</button>`,{g:guess,enter:guess,s:()=>{msg="";adv()}});
-  draw()};play()},()=>done({raw}))}
+/* Les indices, version rapidité : les indices tombent tout seuls toutes les 4 secondes et les points fondent avec le temps. */
+function gIndices(done){const raw=zeros(),NB=3,T=26;turns((p,fin)=>{let n=0;const play=()=>{const it=deck("in",INDICES);let t=T,i=0;
+  const next=()=>{n++;if(n<NB)play();else fin()},pts=()=>Math.max(1,Math.ceil(t));
+  const guess=()=>{const el=document.getElementById("guess"),v=val("guess");if(!v.trim())return;
+   if(match(v,it.a)){stop();hit(true);const g=Math.max(1,pts()+3*(PEND.plus||0)-3*(PEND.moins||0));PEND.plus=PEND.moins=0;raw[p]+=g;fx(true);LOG.push({q:"Qui suis-je ? "+it.c[0],a:"C'était "+it.n+" · "+g+" points",ok:true});return recap("Trouvé !",next,"C'était "+it.n+" · "+g+" point"+(g>1?"s":"")+" de rapidité")}
+   hit(false);fx(false);t-=2;document.getElementById("imsg").textContent="« "+v.trim()+" » : raté, 2 secondes en moins.";el.value="";el.focus()};
+  show(`<p class="eyebrow">Qui suis-je ? · ${n+1}/${NB} · <span id="ipts">${pts()}</span> points en jeu</p><div class="timer"><i id="bar" style="width:100%"></i></div><ol class="clues"><li>${it.c[0]}</li></ol><p class="msg" id="imsg">Un nouvel indice toutes les 4 secondes.</p><input id="guess" class="field auto" autocomplete="off" placeholder="Ta réponse"><button class="btn" data-a="g">Proposer</button>`,{g:guess,enter:guess});
+  TM.push(setInterval(()=>{t-=.1;const k=Math.min(4,Math.floor((T-t)/4)),ol=app.querySelector(".clues"),bar=document.getElementById("bar"),pp=document.getElementById("ipts");
+   while(i<k&&ol){i++;ol.insertAdjacentHTML("beforeend",`<li>${it.c[i]}</li>`);beep(520,.05)}
+   if(bar){bar.style.width=Math.max(0,t/T*100)+"%";bar.classList.toggle("low",t<6)}if(pp)pp.textContent=pts();if(t<=6)tick(t);
+   if(t<=0){stop();buzzer();hit(false);LOG.push({q:"Qui suis-je ? "+it.c[0],a:"C'était "+it.n,ok:false});recap("Trop tard",next,"C'était "+it.n+". Aucun point cette fois.")}},100))};
+  play()},()=>done({raw}))}
 
 function mcq(qs,secs,setRaw,next,sub){let i=0,ok=0;
  const one=()=>{if(i>=qs.length){setRaw(ok);return recap(ok+" sur "+qs.length,next,sub?sub(ok):"")}const q=qs[i++],opts=shuffle(q.opts.map((t,k)=>({t,c:k===0})));let sq=secs,tag="";if(PEND.demi){PEND.demi=0;sq=secs/2;tag=" · ⏱️ temps coupé en deux"}if(PEND.b5050){PEND.b5050=0;let n=0;opts.forEach(o=>{if(!o.c&&n<2){o.x=1;n++}});tag+=" · 🎁 50/50"}
@@ -421,7 +433,7 @@ const GAMES=[
  {id:"pm",n:"Plus ou moins",e:"⚖️",r:"Compare deux choses et enchaîne. Deux séries : chacune s'arrête à la première erreur.",f:gPM},
  {id:"chiffre",n:"Le juste chiffre",e:"🎯",r:"Tout le monde répond en secret à la même question. Le plus proche gagne.",f:gChiffre},
  {id:"frise",n:"La frise",e:"🕰️",r:"Touche les quatre événements du plus ancien au plus récent.",f:gFrise},
- {id:"indices",n:"Les indices",e:"🕵️",r:"Cinq indices, du plus dur au plus facile. Plus tu trouves tôt, plus tu marques.",f:gIndices},
+ {id:"indices",n:"Les indices",e:"🕵️",r:"Trois personnages à deviner. Les indices tombent tout seuls, un toutes les 4 secondes : plus tu réponds vite, plus tu marques. Une erreur coûte 2 secondes.",f:gIndices},
  {id:"intrus",n:"L'intrus",e:"🧐",r:"Quatre propositions, une seule n'a rien à faire là. 12 secondes par question.",f:gIntrus},
  {id:"emoji",n:"Ciné émoji",e:"🎬",r:"Retrouve le film caché derrière les émojis. 12 secondes par film.",f:gEmoji},
  {id:"maths",n:"Contrôle de maths",e:"🧮",r:"Des calculs tout simples, mais 45 secondes seulement. Le plus rapide gagne, chaque erreur coûte 3 secondes.",f:gMaths},
@@ -482,7 +494,7 @@ function applyState(st){const me=st.players.findIndex(p=>p.id===ON.id);quitBtn.h
  if(st.phase==="play"){if(ON.round!==k){ON.round=k;ON.key="";ON.fin=st.done.includes(ON.id);if(!ON.fin){for(const x in DK)delete DK[x];CUR=Object.assign({},st.cur);USED={};PS=st.ps||1;SERIE=0;PEND={};TADD=null;BZR=null;clearMalus();rnd=seeded(st.seed+st.ri*7919);return intro()}}if(ON.fin)waiting(st);else if(BZR)BZR(st)}
  else if(ON.seen!==k+st.phase){ON.seen=k+st.phase;ON.key="";stop();clearMalus();app.classList.remove("top");if(st.phase==="final")finalOn(st);else scoreOn(st)}}
 function lobby(st,me){const k="L"+JSON.stringify(st.players)+me;if(ON.key===k)return;ON.key=k;app.classList.add("top");const link=location.origin+location.pathname+"#"+ON.code,n=st.players.length;
- show(`<p class="eyebrow">Code du salon</p><div class="code">${esc(ON.code)}</div><p class="lead">Envoie ce lien à tes potes. Ils écrivent leur prénom et apparaissent ici.</p><div class="link" id="lk">${esc(link)}</div><button class="btn ghost" data-a="cp">Copier le lien</button><p class="eyebrow">${n} joueur${n>1?"s":""} dans le salon</p><ol class="board">${st.players.map((p,i)=>`<li><img class="ava" src="img/p-${avOf(p.av)}.png" alt=""><span class="n">${esc(p.name)}${i===me?" (toi)":""}</span>${p.id===st.h?`<span class="g">hôte</span>`:""}</li>`).join("")}</ol>${me<0?`<p class="msg">Connexion au salon…</p>`:ON.host?`<button class="btn" data-a="go" ${n<2?"disabled":""}>${n<2?"En attente d'un joueur":"Lancer la partie"}</button>`:`<p class="msg">L'hôte lance la partie quand tout le monde est là.</p>`}<p class="lead">🎁 2 bonnes réponses d'affilée : un bonus pour toi.<br>⚡ 3 d'affilée : un malus pour un adversaire.</p>`,
+ show(`<p class="eyebrow">Code du salon</p><div class="code">${esc(ON.code)}</div><p class="lead">Envoie ce lien à tes potes. Ils écrivent leur prénom et apparaissent ici.</p><div class="link" id="lk">${esc(link)}</div><button class="btn ghost" data-a="cp">Copier le lien</button><p class="eyebrow">${n} joueur${n>1?"s":""} dans le salon</p><div class="crew">${st.players.map((p,i)=>`<figure class="${i===me?"me":""}"><img src="img/p-${avOf(p.av)}.png" alt="${esc((AV.find(a=>a.id===avOf(p.av))||{}).n||"")}" style="animation-delay:${-i*.23}s">${esc(p.name)}<small>${[p.id===st.h?"hôte":"",i===me?"toi":""].filter(Boolean).join(" · ")}</small></figure>`).join("")}</div>${me<0?`<p class="msg">Connexion au salon…</p>`:ON.host?`<button class="btn" data-a="go" ${n<2?"disabled":""}>${n<2?"En attente d'un joueur":"Lancer la partie"}</button>`:`<p class="msg">L'hôte lance la partie quand tout le monde est là.</p>`}<p class="lead">🎁 2 bonnes réponses d'affilée : un bonus pour toi.<br>⚡ 3 d'affilée : un malus pour un adversaire.</p>`,
  {go:hostStart,cp:b=>{const sel=()=>{const r=document.createRange();r.selectNodeContents(document.getElementById("lk"));const s=getSelection();s.removeAllRanges();s.addRange(r)};try{navigator.clipboard.writeText(link).then(()=>{b.textContent="Lien copié"},sel)}catch(e){sel()}}})}
 function waiting(st){const k="W"+st.done.join();if(ON.key===k)return;ON.key=k;
  show(`<p class="eyebrow">Manche ${st.ri+1} · terminé pour toi</p><h2>On attend les autres</h2><ol class="board">${st.players.map((p,i)=>`<li><img class="ava" src="img/p-${avOf(p.av)}.png" alt=""><span class="n">${esc(p.name)}</span><span class="g">${st.done.includes(p.id)||p.id===ON.id?"terminé":"joue encore"}</span></li>`).join("")}</ol>${ON.host?`<button class="btn ghost" data-a="sk">Ne pas attendre les retardataires</button>`:""}`,{sk:toScore})}
