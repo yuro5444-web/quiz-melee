@@ -18,6 +18,7 @@
   --display:"Bricolage Grotesque","Arial Black",system-ui,sans-serif;
   --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
+[hidden]{display:none!important}
 html,body{height:100%}
 body{background:var(--bg);color:var(--card);font:400 17px/1.45 var(--body);
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
@@ -178,6 +179,12 @@ h1 em{display:inline-block;animation:wob 3s ease-in-out infinite}
 .board li.first .n small{color:var(--ink);opacity:.75}
 .tagb{display:inline-block;background:var(--good);color:var(--ink);border-radius:8px;padding:1px 7px;font-size:13px;margin-left:4px}
 #app.m-glace{pointer-events:none;filter:saturate(.25) brightness(1.2);outline:4px solid #9fe3ff;outline-offset:8px;border-radius:18px}
+.memo{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px}
+.mc{appearance:none;border:0;border-radius:14px;aspect-ratio:1;background:var(--bg-deep);cursor:pointer;padding:0;transition:background .15s,transform .1s}
+.mc.on{background:var(--sun);box-shadow:0 0 16px rgba(255,210,31,.6)}
+.mc.good{background:var(--good)} .mc.bad{background:var(--bad)}
+.mc.miss{box-shadow:inset 0 0 0 4px var(--sun)}
+.mc:active{transform:scale(.94)}
 @media (prefers-reduced-motion:reduce){*,body::before{animation:none!important}}
 </style>
 
@@ -300,7 +307,7 @@ function recap(title,next,sub){show(`<p class="eyebrow">Tour terminé</p><h2 cla
    les autres attendent dans PEND que le jeu les consomme à la question suivante. */
 const FXN={temps:["⏱️","4 secondes en moins"],swap:["🔀","boutons Vrai et Faux inversés"],flou:["🌫️","écran flou"],balade:["🏃","les boutons Vrai et Faux se promènent"],envers:["🙃","écran à l'envers"],miroir:["🪞","écran en miroir"],glace:["🧊","gelé 3 secondes"],demi:["⏱️","temps coupé en deux à la prochaine question"],sablier:["⏳","prochaine frise en 20 secondes chrono"],cache:["🙈","un chiffre caché à la prochaine comparaison"],moins:["➖","3 points de moins sur le personnage en cours"],bzgel:["🧊","buzzer bloqué 3 secondes à la prochaine question"],pen:["⏱️","4 secondes de pénalité sur ton chrono"]};
 const BON={temps:"3 secondes en plus",b5050:"50/50 à ta prochaine question",fourch:"une fourchette à ta prochaine question",ancien:"l'événement le plus ancien révélé à ta prochaine frise",bouclier:"un bouclier, ta prochaine erreur est pardonnée",plus:"3 points de plus sur ce personnage",plein:"ta prochaine question s'affiche en entier d'un coup",gratuit:"ton prochain indice est gratuit"};
-const GFX={chrono:{m:["temps","swap","balade"],b:"temps"},maths:{m:[],b:"temps"},intrus:{m:["demi","miroir"],b:"b5050"},emoji:{m:["demi","flou"],b:"b5050"},chiffre:{m:["demi"],b:"fourch"},frise:{m:["sablier"],b:"ancien"},pm:{m:["cache"],b:"bouclier"},indices:{m:["moins"],b:"plus"},buzz:{m:["bzgel","flou"],b:"plein"},suite:{m:["temps","flou"],b:"temps"},prob:{m:["pen","flou"],b:"gratuit"}};
+const GFX={chrono:{m:["temps","swap","balade"],b:"temps"},maths:{m:[],b:"temps"},intrus:{m:["demi","miroir"],b:"b5050"},emoji:{m:["demi","flou"],b:"b5050"},chiffre:{m:["demi"],b:"fourch"},frise:{m:["sablier"],b:"ancien"},pm:{m:["cache"],b:"bouclier"},indices:{m:["moins"],b:"plus"},buzz:{m:["bzgel","flou"],b:"plein"},suite:{m:["temps","flou"],b:"temps"},prob:{m:["pen","flou"],b:"gratuit"},memo:{m:["flou","miroir"],b:"bouclier"}};
 const VIS=["swap","flou","balade","envers","miroir","glace"];
 let SERIE=0,PEND={},TADD=null,malT=0,toastT=0;
 const gfx=()=>GFX[(S.rounds[S.ri]||{}).id];
@@ -513,6 +520,22 @@ function gBombe(done){const pts=zeros(),n=S.players.length;let h=S.ri%n,b=0;
      show(`<div class="emo">💥</div><p class="eyebrow">Ça explose sur</p><h2 class="big">${pname(h)}</h2><p class="lead">Tous les autres prennent 2 points.</p><button class="btn" data-a="n">${b<3?"Bombe suivante":"Fin de la manche"}</button>`,{n:bomb})},14000+Math.random()*21000))}})};
  bomb()}
 
+/* Mémoire flash : des cases s'allument un court instant, il faut les retrouver. Chaque grille réussie en ajoute une.
+   Une mauvaise case (ou le chrono à zéro) coûte une vie, deux vies en tout. Le score est le nombre de cases retrouvées. */
+function gMemo(done){const raw=zeros();turns((p,next)=>{let lvl=0,lives=2,tot=0,grids=0;
+  const fin=()=>{raw[p]=tot;recap(pl(tot,"case")+" retrouvée"+(tot>1?"s":""),next,pl(grids,"grille")+" réussie"+(grids>1?"s":"")+".")};
+  const round=()=>{const n=Math.min(4+lvl,12),side=n>7?5:4,set=new Set(shuffle(Array.from({length:side*side},(_,i)=>i)).slice(0,n));let found=0,lock=true;
+   const cell=k=>app.querySelector('.mc[data-k="'+k+'"]'),say=t=>{const m=document.getElementById("mm");if(m)m.textContent=t};
+   const fail=k=>{if(lock)return;lock=true;stop();if(k>=0)cell(k).classList.add("bad");set.forEach(i=>{const c=cell(i);if(!c.classList.contains("good"))c.classList.add("miss")});hit(false);fx(false);
+    if(PEND.bouclier){PEND.bouclier=0;say("🛡️ Bouclier : erreur pardonnée.")}else{lives--;const v=document.getElementById("mv");if(v)v.textContent="❤️".repeat(lives)+"🖤".repeat(2-lives);say(k<0?"Trop tard.":"Raté.")}
+    TM.push(setTimeout(()=>lives>0?round():fin(),1500))};
+   show(`<p class="eyebrow">Grille ${grids+1} · ${n} cases · <span id="mv">${"❤️".repeat(lives)}</span></p><div class="timer"><i id="bar"></i></div><div class="memo" style="--n:${side}">${Array.from({length:side*side},(_,i)=>`<button class="mc${set.has(i)?" on":""}" data-a="c" data-k="${i}" aria-label="Case ${i+1}"></button>`).join("")}</div><p class="msg" id="mm">Mémorise…</p>`,
+    {c:b=>{const k=+b.dataset.k;if(lock||b.classList.contains("good"))return;if(!set.has(k))return fail(k);b.classList.add("good");found++;tot++;beep(500+found*60,.06);
+      if(found===n){lock=true;stop();grids++;lvl++;hit(true);fx(true);say("Bien joué !");TM.push(setTimeout(round,800))}}});
+   TM.push(setTimeout(()=>{app.querySelectorAll(".mc.on").forEach(c=>c.classList.remove("on"));lock=false;say("À toi : retrouve les "+n+" cases.");countdown(5+n,()=>fail(-1))},1000+n*260))};
+  round();
+ },()=>done({raw}),"Concentre-toi, ça va vite.")}
+
 const GAMES=[
  {id:"chrono",n:"Vrai ou faux éclair",e:"⚡",r:"45 secondes chacun. Chaque erreur te coûte 3 secondes.",f:gChrono},
  {id:"pm",n:"Plus ou moins",e:"⚖️",r:"Compare deux choses et enchaîne. Deux séries : chacune s'arrête à la première erreur.",f:gPM},
@@ -525,13 +548,14 @@ const GAMES=[
  {id:"buzz",n:"4 points gagnants",e:"🔔",r:"Buzze le premier et réponds juste. Questions à 1, 2 ou 3 points, le premier à 4 points arrête la manche.",f:gBuzz,live:1},
  {id:"suite",n:"4 à la suite",e:"🔗",r:"Choisis ton thème parmi quatre, puis tu as 40 secondes pour enchaîner 4 bonnes réponses. Une erreur et ta série retombe à zéro.",f:gSuite,noart:1},
  {id:"prob",n:"Les problèmes",e:"🧩",r:"Cinq petits problèmes, le chrono tourne. Un indice coûte 3 secondes, une erreur aussi. Celui qui met le moins de temps gagne.",f:gProb,noart:1},
+ {id:"memo",n:"Mémoire flash",e:"🧠",r:"Des cases s'allument un instant, puis s'éteignent : retrouve-les toutes. Chaque grille réussie en ajoute une. Deux erreurs et c'est fini.",f:gMemo,noart:1},
  {id:"menteur",n:"Le menteur",e:"🤥",r:"Invente une fausse réponse crédible. Tu marques si tu trouves la vraie, ou si quelqu'un tombe dans ton piège.",f:gMenteur},
  {id:"bombe",n:"La bombe",e:"💣",r:"Donne une réponse à voix haute puis passe le téléphone. Interdit de répéter. Celui qui tient la bombe quand elle explose perd.",f:gBombe}];
 
 /* Ce que vaut le résultat brut d'un joueur, affiché sous son prénom au classement de la manche */
 const pl=(v,w)=>v+" "+w+(v>1?"s":"");
 const UNIT={chrono:v=>pl(v,"bonne")+" réponse"+(v>1?"s":""),maths:v=>pl(v,"calcul")+" juste"+(v>1?"s":""),pm:v=>v+" d'affilée sur les deux séries",chiffre:v=>v+" sur 400 de précision",frise:v=>v+" sur 12 bien placés",indices:v=>pl(v,"point")+" de rapidité",intrus:v=>v+" sur 6",emoji:v=>v+" sur 6",buzz:v=>pl(v,"point"),
- suite:v=>Math.floor(v/100)+" à la suite"+(v>=400?" · "+v%100+" s d'avance":""),prob:v=>v?((3000-v)/10).toFixed(1).replace(".",",")+" s":"pas fini"};
+ suite:v=>Math.floor(v/100)+" à la suite"+(v>=400?" · "+v%100+" s d'avance":""),memo:v=>pl(v,"case")+" retrouvée"+(v>1?"s":""),prob:v=>v?((3000-v)/10).toFixed(1).replace(".",",")+" s":"pas fini"};
 GAMES.forEach(g=>g.u=UNIT[g.id]);
 /* ---------- Partie ---------- */
 function board(gain,raws){const G=S.rounds[S.ri],idx=S.players.map((_,p)=>p).sort((a,b)=>S.scores[b]-S.scores[a]);
@@ -551,7 +575,7 @@ function save(){try{localStorage.setItem("qm",JSON.stringify({p:S.players,on:S.o
 const ON={on:false,host:false,code:"",id:"",name:"",cli:null,st:null,seen:"",round:"",fin:false,rawMsg:null,raws:{},used:{},key:"",iv:0};
 try{ON.id=localStorage.getItem("qmid")||"";ON.name=localStorage.getItem("qmn")||""}catch(e){}
 if(!ON.id){ON.id=Math.random().toString(36).slice(2,10);try{localStorage.setItem("qmid",ON.id)}catch(e){}}
-const ONLINE_IDS=["chrono","maths","pm","intrus","emoji","frise","chiffre","indices","buzz","suite","prob"];
+const ONLINE_IDS=["chrono","maths","pm","intrus","emoji","frise","chiffre","indices","buzz","suite","prob","memo"];
 const AV=[{id:"roux",n:"Chat roux"},{id:"gris",n:"Chat gris"},{id:"fonce",n:"Chat gris foncé"},{id:"ara",n:"Ara"},{id:"perruche",n:"Perruche"}];
 const avOf=v=>AV.some(a=>a.id===v)?v:"roux";
 ON.av="roux";try{ON.av=avOf(localStorage.getItem("qmav"))}catch(e){}
