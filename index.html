@@ -180,6 +180,11 @@ h1 em{display:inline-block;animation:wob 3s ease-in-out infinite}
 .tagb{display:inline-block;background:var(--good);color:var(--ink);border-radius:8px;padding:1px 7px;font-size:13px;margin-left:4px}
 #app.m-glace{pointer-events:none;filter:saturate(.25) brightness(1.2);outline:4px solid #9fe3ff;outline-offset:8px;border-radius:18px}
 .memo{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px}
+.pk{appearance:none;border:0;width:100%;text-align:left;cursor:pointer;display:block;box-shadow:0 5px 0 #9aa3df}
+.pk:active{transform:translateY(3px);box-shadow:0 2px 0 #9aa3df}
+.pk[disabled]{cursor:default;box-shadow:none}
+.pk.good{background:var(--good)} .pk.bad{background:var(--bad)}
+.pk.good small,.pk.bad small{color:var(--ink)}
 .mc{appearance:none;border:0;border-radius:14px;aspect-ratio:1;background:var(--bg-deep);cursor:pointer;padding:0;transition:background .15s,transform .1s}
 .mc.on{background:var(--sun);box-shadow:0 0 16px rgba(255,210,31,.6)}
 .mc.good{background:var(--good)} .mc.bad{background:var(--bad)}
@@ -340,12 +345,17 @@ function gChrono(done){const raw=zeros();turns((p,next)=>{let t=45,ok=0,cur;TADD
   TM.push(setInterval(()=>{t-=.1;const bar=document.getElementById("bar"),tt=document.getElementById("t");if(bar){bar.style.width=Math.max(0,t/45*100)+"%";bar.classList.toggle("low",t<8)}if(tt)tt.textContent=Math.max(0,Math.ceil(t));tick(t);if(t<=0){stop();buzzer();raw[p]=ok;recap(ok+" bonne"+(ok>1?"s":"")+" réponse"+(ok>1?"s":""),next)}},100));
  },()=>done({raw}))}
 
+/* La question posée pour chaque thème de « Plus ou moins », et si la bonne réponse est la plus petite valeur (1) ou la plus grande (0) */
+const PMQ={"Population":["Quel pays est le plus peuplé ?",0],"Hauteur":["Lequel est le plus haut ?",0],"Année de sortie au cinéma":["Quel film est sorti en premier ?",1],"Superficie":["Lequel est le plus grand ?",0],"Année de naissance":["Qui est né en premier ?",1],"Longueur du fleuve":["Quel fleuve est le plus long ?",0],"Altitude du sommet":["Quel sommet est le plus haut ?",0],"Année d'invention":["Qu'est-ce qui a été inventé en premier ?",1],"Habitants de la ville":["Quelle ville est la plus peuplée ?",0]};
 function gPM(done){const raw=zeros();turns((p,fin)=>{let n=0;const play=()=>{const set=deck("pm",PM),pool=shuffle(set.items.slice());let a=pool.pop(),streak=0;
   const end=()=>{raw[p]+=streak;n++;recap(streak+" d'affilée",n<2?play:fin,n<2?"Deuxième série, nouveau thème.":"")};
   const step=()=>{const bi=pool.findIndex(x=>set.far(a[1],x[1]));if(bi<0||streak>=8)return end();const b=pool.splice(bi,1)[0],hide=PEND.cache?(PEND.cache=0,1):0;
-    const draw=res=>show(`<p class="eyebrow">${set.t} · série de ${streak}</p><div class="prompt">${a[0]}<small>${hide&&res===undefined?"🙈 chiffre caché par un malus":set.fmt(a[1])}</small></div><p class="vs">contre</p><div class="prompt">${b[0]}<small>${res===undefined?"?":set.fmt(b[1])}</small></div>${res===undefined?`<div class="duo"><button class="btn" data-a="hi">${set.hi}</button><button class="btn" data-a="lo">${set.lo}</button></div>`:`<p class="why">${res?"Bien vu.":"Raté, ton tour s'arrête là."}</p><button class="btn" data-a="n">${res?"Continuer":"Suivant"}</button>`}`,
-      {hi:()=>ans(b[1]>a[1]),lo:()=>ans(b[1]<a[1]),n:()=>{if(res){a=b;step()}else end()}});
-    const ans=okk=>{hit(okk);fx(okk);LOG.push({q:a[0]+" contre "+b[0],a:a[0]+" : "+set.fmt(a[1])+" · "+b[0]+" : "+set.fmt(b[1]),ok:okk});if(okk){streak++;a=b;step()}else if(PEND.bouclier){PEND.bouclier=0;toast("🛡️ Bouclier : erreur pardonnée, tu continues");a=b;step()}else end()};
+    const q=PMQ[set.t]||[set.hi+" ?",0],win=(q[1]?a[1]<b[1]:a[1]>b[1])?"a":"b";
+    const card=(k,x,val,res,pick)=>`<button class="prompt pk${res===undefined?"":k===win?" good":k===pick?" bad":""}" data-a="${k}" ${res===undefined?"":"disabled"}>${x[0]}<small>${val}</small></button>`;
+    const draw=(res,pick)=>show(`<p class="eyebrow">${set.t} · série de ${streak}</p><h2>${q[0]}</h2>${card("a",a,hide&&res===undefined?"🙈 chiffre caché par un malus":set.fmt(a[1]),res,pick)}<p class="vs">ou</p>${card("b",b,res===undefined?"?":set.fmt(b[1]),res,pick)}${res===undefined?`<p class="msg">Touche ta réponse.</p>`:`<p class="why">${res?"Bien vu.":"Raté, ton tour s'arrête là."}</p><button class="btn" data-a="n">${res?"Continuer":"Suivant"}</button>`}`,
+      {a:()=>ans("a"),b:()=>ans("b"),n:()=>{if(res){a=b;step()}else end()}});
+    const ans=pick=>{const okk=pick===win;if(!okk&&!PEND.bouclier){hit(false);fx(false);LOG.push({q:q[0]+" "+a[0]+" ou "+b[0],a:a[0]+" : "+set.fmt(a[1])+" · "+b[0]+" : "+set.fmt(b[1]),ok:false});return draw(false,pick)}
+     hit(okk);fx(okk);LOG.push({q:q[0]+" "+a[0]+" ou "+b[0],a:a[0]+" : "+set.fmt(a[1])+" · "+b[0]+" : "+set.fmt(b[1]),ok:okk});if(okk){streak++;a=b;step()}else if(PEND.bouclier){PEND.bouclier=0;toast("🛡️ Bouclier : erreur pardonnée, tu continues");a=b;step()}else end()};
     draw()};
   step()};play()},()=>done({raw}))}
 
@@ -538,7 +548,7 @@ function gMemo(done){const raw=zeros();turns((p,next)=>{let lvl=0,lives=2,tot=0,
 
 const GAMES=[
  {id:"chrono",n:"Vrai ou faux éclair",e:"⚡",r:"45 secondes chacun. Chaque erreur te coûte 3 secondes.",f:gChrono},
- {id:"pm",n:"Plus ou moins",e:"⚖️",r:"Compare deux choses et enchaîne. Deux séries : chacune s'arrête à la première erreur.",f:gPM},
+ {id:"pm",n:"Plus ou moins",e:"⚖️",r:"Une question, deux propositions : touche la bonne et enchaîne. Deux séries : chacune s'arrête à la première erreur.",f:gPM},
  {id:"chiffre",n:"Le juste chiffre",e:"🎯",r:"Tout le monde répond en secret à la même question. Le plus proche gagne.",f:gChiffre},
  {id:"frise",n:"La frise",e:"🕰️",r:"Touche les quatre événements du plus ancien au plus récent.",f:gFrise},
  {id:"indices",n:"Les indices",e:"🕵️",r:"Trois personnages à deviner. Les indices tombent tout seuls, un toutes les 4 secondes : plus tu réponds vite, plus tu marques. Une erreur coûte 2 secondes.",f:gIndices},
